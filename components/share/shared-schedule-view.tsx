@@ -33,14 +33,14 @@ import { dayIdFromDate, weekViewDays } from "@/lib/schedule/days"
 import { mergeCourses } from "@/lib/schedule/merge"
 import { readPeople, withPerson, writePeople } from "@/lib/schedule/people"
 import { FLASH_STORAGE_KEY, SCHEDULE_STORAGE_KEY } from "@/lib/schedule/storage-keys"
+import { readableCourses } from "@/lib/schedule/stored"
 import { formatDuration } from "@/lib/schedule/time"
 import type { Course, DayId } from "@/lib/schedule/types"
 
 function readOwnCourses(): Course[] {
   try {
     const raw = window.localStorage.getItem(SCHEDULE_STORAGE_KEY)
-    const parsed = raw ? (JSON.parse(raw) as unknown) : []
-    return Array.isArray(parsed) ? (parsed as Course[]) : []
+    return raw ? readableCourses(JSON.parse(raw)) : []
   } catch {
     return []
   }

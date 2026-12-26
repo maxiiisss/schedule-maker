@@ -1,5 +1,6 @@
 import { MAX_PEOPLE, nextPersonColor, type Person } from "./compare"
 import { rememberPeople } from "./history"
+import { readableCourses } from "./stored"
 import type { Course } from "./types"
 
 const STORAGE_KEY = "schedule:people:v1"
@@ -13,7 +14,9 @@ export function readPeople(): Person[] {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     const parsed = raw ? (JSON.parse(raw) as unknown) : []
     if (!Array.isArray(parsed)) return []
-    return parsed.filter(isPerson)
+    return parsed
+      .filter(isPerson)
+      .map((person) => ({ ...person, courses: readableCourses(person.courses) }))
   } catch {
     return []
   }
