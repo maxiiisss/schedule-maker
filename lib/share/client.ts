@@ -77,7 +77,12 @@ export async function createShare(name: string, courses: Course[]): Promise<Crea
   }
 }
 
-/** Revoke a link. A 404 means it already expired, which is the same outcome. */
+/**
+ * Revoke a link. A 404 means it already expired, which is the same outcome.
+ *
+ * The saved link is only forgotten when it is the revoked one: replacing a link saves the new
+ * one first, and dropping it would leave that link public with no way to revoke it.
+ */
 export async function revokeShare(share: OwnShare): Promise<boolean> {
   try {
     const response = await fetch(`/api/share/${share.id}`, {
@@ -85,7 +90,7 @@ export async function revokeShare(share: OwnShare): Promise<boolean> {
       headers: { "x-edit-token": share.editToken },
     })
     if (response.ok || response.status === 404) {
-      saveOwnShare(null)
+      if (loadOwnShare()?.id === share.id) saveOwnShare(null)
       return true
     }
     return false
