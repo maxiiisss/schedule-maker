@@ -286,11 +286,11 @@
       // The hosted project needs these same templates (Authentication > Emails).
       "template": {
         "confirmation": {
-          "subject": "Confirma tu correo en Sin Topes",
+          "subject": "{{ .Token }} es tu código para activar tu cuenta",
           "content_path": "./supabase/templates/confirmation.html"
         },
         "recovery": {
-          "subject": "Cambia tu contraseña de Sin Topes",
+          "subject": "{{ .Token }} es tu código para cambiar tu contraseña",
           "content_path": "./supabase/templates/recovery.html"
         }
       },
