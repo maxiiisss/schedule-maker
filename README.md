@@ -77,6 +77,8 @@ Cómo se comporta:
 
 La app funciona completa sin cuenta. El registro y el inicio de sesión con correo y contraseña aparecen solo si `NEXT_PUBLIC_ACCOUNTS=on` y están definidas `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. El interruptor va aparte porque la integración de Supabase agrega las otras dos a Vercel por su cuenta.
 
+Con las cuentas encendidas, la primera visita a `/` sin nada guardado va una sola vez a `/login`, con la opción «Seguir sin cuenta». Los buscadores no se redirigen. Si alguien desmarca «Mantener la sesión iniciada», la sesión termina al cerrar el navegador y su horario se quita de ese dispositivo al volver a abrir la app.
+
 Para probar en local (necesita Docker): `npx supabase start`, copia la URL y la clave `sb_publishable_…` a `.env.local` junto con `NEXT_PUBLIC_ACCOUNTS=on`, y corre la app en el puerto 3000. Los correos no se envían: se ven en http://127.0.0.1:54324.
 
 En el proyecto de Supabase en la nube hay que configurar a mano, dentro de Authentication:

@@ -1,6 +1,6 @@
 "use client"
 
-import { Eye, EyeOff } from "lucide-react"
+import { Check, Eye, EyeOff } from "lucide-react"
 import { Fragment, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -192,6 +192,33 @@ export function SubmitButton({ busy, busyLabel, children }: { busy: boolean; bus
     <Button type="submit" disabled={busy} className="h-11 w-full">
       {busy ? busyLabel : children}
     </Button>
+  )
+}
+
+/** Whether to stay signed in after closing the browser. */
+export function KeepSessionField({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="-my-1.5 flex min-h-11 cursor-pointer items-center gap-3 rounded-md py-1 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        aria-describedby="keep-session-hint"
+        className="sr-only"
+      />
+      <span
+        aria-hidden
+        className={`grid size-5 shrink-0 place-items-center rounded-md border transition-colors ${checked ? "border-primary bg-primary text-white" : "border-input bg-card"}`}
+      >
+        {checked ? <Check className="size-3.5" strokeWidth={3} /> : null}
+      </span>
+      <span>
+        <span className="block text-sm font-medium">Mantener la sesión iniciada</span>
+        <span id="keep-session-hint" className="block text-[13px] text-muted-foreground">
+          Desmárcala si el dispositivo no es tuyo.
+        </span>
+      </span>
+    </label>
   )
 }
 

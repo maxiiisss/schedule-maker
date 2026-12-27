@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
-import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
+import { LeaveLink } from "@/components/account/leave-link"
 import { MovingCalendar } from "@/components/account/moving-calendar"
 import { Logo } from "@/components/schedule/schedule-sidebar"
 import { ACCOUNTS_ENABLED } from "@/lib/supabase/config"
@@ -26,13 +26,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           <Logo />
           <span className="text-[15px] font-semibold tracking-tight">Sin Topes</span>
         </Link>
-        <Link
-          href="/"
-          className="-mr-2 inline-flex h-11 items-center gap-1.5 rounded-md bg-background/80 px-3 text-sm font-medium text-foreground/85 transition-[color,background-color,scale] hover:bg-secondary hover:text-foreground active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          Volver a mi horario
-        </Link>
+        <LeaveLink />
       </nav>
       <div className="flex min-w-0 flex-col px-4 pb-10 sm:px-8 short:pt-16 lg:pt-20">
         {/* Phones and tablets get a low strip instead of the panel. Each one only runs where it shows. */}

@@ -1,5 +1,7 @@
-import { createBrowserClient } from "@supabase/ssr"
+import { createBrowserClient, parseCookieHeader, serializeCookieHeader } from "@supabase/ssr"
 
+import { isSessionOnly, SESSION_ONLY_COOKIE, sessionCookie } from "@/lib/account/session"
+import { SESSION_ONLY_STORAGE_KEY } from "@/lib/schedule/storage-keys"
 import { SUPABASE_KEY, SUPABASE_URL } from "./config"
 
 /**
@@ -7,5 +9,35 @@ import { SUPABASE_KEY, SUPABASE_URL } from "./config"
  * rate limits count each visitor, instead of everyone sharing the address of our server.
  */
 export function createClient() {
-  return createBrowserClient(SUPABASE_URL, SUPABASE_KEY)
+  return createBrowserClient(SUPABASE_URL, SUPABASE_KEY, {
+    cookieOptions: { secure: window.location.protocol === "https:" },
+    cookies: {
+      getAll: readCookies,
+      setAll(cookiesToSet) {
+        const sessionOnly = isSessionOnly(readCookies())
+        for (const { name, value, options } of cookiesToSet) {
+          document.cookie = serializeCookieHeader(name, value, sessionCookie(options, sessionOnly))
+        }
+      },
+    },
+  })
+}
+
+const readCookies = () =>
+  parseCookieHeader(document.cookie).map(({ name, value }) => ({ name, value: value ?? "" }))
+
+/** Whether the next session outlives the browser. Call it before signing in. */
+export function keepSession(keep: boolean) {
+  document.cookie = serializeCookieHeader(SESSION_ONLY_COOKIE, keep ? "" : "1", {
+    path: "/",
+    sameSite: "lax",
+    secure: window.location.protocol === "https:",
+    maxAge: keep ? 0 : undefined,
+  })
+  try {
+    if (keep) window.localStorage.removeItem(SESSION_ONLY_STORAGE_KEY)
+    else window.localStorage.setItem(SESSION_ONLY_STORAGE_KEY, "1")
+  } catch {
+    // storage unavailable: then no schedule stays in this browser either
+  }
 }
