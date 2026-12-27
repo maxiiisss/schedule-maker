@@ -179,7 +179,7 @@ export function SharePanel({ courses, schedule }: SharePanelProps) {
             {courses.length === 0
               ? "Se creará un enlace público. Tu horario aún no tiene ramos: quien lo abra lo verá vacío, y si agregas ramos después tendrás que crear un enlace nuevo."
               : "Se creará un enlace público: cualquiera que lo tenga podrá ver tus ramos, horarios y salas. Caduca a los 90 días sin visitas."}{" "}
-            <PrivacyLink>Aviso de privacidad</PrivacyLink>
+            <PrivacyLink />
           </p>
         </>
       )}

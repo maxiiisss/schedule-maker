@@ -1,14 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { LeaveLink } from "@/components/account/leave-link"
+import { BackLink } from "@/components/account/leave-link"
 import { Logo } from "@/components/schedule/schedule-sidebar"
 import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site"
 import { ACCOUNTS_ENABLED } from "@/lib/supabase/config"
 
 export const metadata: Metadata = {
-  title: "Aviso de privacidad",
-  description: "Qué datos guarda Sin Topes, para qué, por cuánto tiempo y cómo pedir que se borren.",
+  title: "Política de Privacidad",
+  description: "Tratamiento de datos personales en Sin Topes: datos recopilados, finalidades, plazos de conservación y derechos de los Usuarios.",
   alternates: { canonical: "/privacy" },
 }
 
@@ -19,7 +19,7 @@ const VERSION = "27 de diciembre de 2026"
 export default function PrivacyPage() {
   return (
     <div className="mx-auto w-full max-w-[calc(65ch+4rem)] px-4 pb-16 sm:px-8">
-      <nav aria-label="Navegación" className="flex items-center justify-between gap-3 pt-3 sm:pt-6">
+      <nav aria-label="Navegación" className="flex pt-3 sm:pt-6">
         <Link
           href="/"
           className="flex h-11 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -27,138 +27,168 @@ export default function PrivacyPage() {
           <Logo />
           <span className="text-[15px] font-semibold tracking-tight">{SITE_NAME}</span>
         </Link>
-        <LeaveLink />
       </nav>
 
       <main className="pt-8 text-base leading-relaxed text-pretty sm:pt-12">
-        <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-balance">Aviso de privacidad</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Versión del {VERSION}</p>
+        <BackLink />
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-balance">Política de Privacidad</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Última actualización: {VERSION}</p>
         <p className="mt-6">
-          {SITE_NAME} guarda solo lo necesario para funcionar. No vendemos tus datos, no mostramos publicidad y no
-          tomamos decisiones automáticas sobre ti.
+          La presente Política de Privacidad describe cómo {SITE_NAME} (en adelante, la «Aplicación») recopila, utiliza,
+          conserva y comunica los datos personales de quienes la utilizan (en adelante, los «Usuarios»), y los derechos
+          que les asisten conforme a la legislación chilena sobre protección de datos personales.
         </p>
 
-        <Section title="Quién responde por tus datos">
+        <Section title="1. Responsable del tratamiento">
           <p>
-            El responsable es {SITE_NAME}. Para cualquier pregunta o solicitud sobre tus datos, escribe a <Contact />.
+            El responsable del tratamiento de los datos personales es {SITE_NAME}. Las consultas y solicitudes
+            relacionadas con esta política deben dirigirse a <Contact />.
           </p>
         </Section>
 
-        <Section title="Qué datos guardamos">
+        <Section title="2. Datos que se recopilan">
           <Terms>
-            <Term name="En tu dispositivo">
-              Tu horario, tus preferencias, los enlaces que creaste y los horarios que comparaste quedan en tu
-              navegador. Si no compartes{ACCOUNTS_ENABLED ? " ni tienes cuenta" : ""}, tu horario no sale de ahí.
-            </Term>
-            <Term name="Enlaces compartidos">
-              Al crear un enlace guardamos el nombre que escribas y los ramos, horas y salas de ese horario. Cualquiera
-              que tenga el enlace puede verlos.
-            </Term>
-            {ACCOUNTS_ENABLED ? (
-              <Term name="Cuenta (opcional)">
-                Tu correo, tus horarios y tu contraseña, guardada de forma que nadie puede leerla. También la fecha, la
-                dirección IP y el navegador de cada sesión, y cookies para mantenerla abierta.
-              </Term>
-            ) : null}
-            <Term name="Visitas">
-              Estadísticas sin cookies: qué página se visitó, incluidos los enlaces compartidos, desde qué sitio se
-              llegó, el país y el tipo de dispositivo. Los servidores también reciben tu dirección IP, que usamos para
-              frenar abusos.
-            </Term>
-          </Terms>
-        </Section>
-
-        <Section title="Para qué los usamos">
-          <p>
-            {ACCOUNTS_ENABLED
-              ? "Para guardar y mostrar tus horarios, enviarte los códigos de tu cuenta, "
-              : "Para mostrar los horarios que compartes, "}
-            proteger la app y saber cuánto se usa.
-          </p>
-          <p>
-            {ACCOUNTS_ENABLED ? "La cuenta y los enlaces existen" : "Los enlaces existen"} porque tú decides crearlos, y
-            puedes cambiar de opinión cuando quieras. La seguridad y las estadísticas se basan en nuestro interés en que
-            la app funcione bien.
-          </p>
-        </Section>
-
-        <Section title="Cuánto tiempo los guardamos">
-          <Terms>
-            <Term name="En tu dispositivo">Hasta que los borres o limpies los datos del navegador.</Term>
-            <Term name="Enlaces compartidos">
-              Hasta que desactives el enlace desde Compartir, o hasta que pasen 90 días sin que nadie lo abra.
-            </Term>
-            {ACCOUNTS_ENABLED ? (
-              <Term name="Cuenta">
-                Mientras la tengas. Si la eliminas, queda desactivada durante 6 meses por si te arrepientes: al entrar
-                de nuevo la recuperas. Si no entras, la cuenta y sus horarios se borran para siempre. Para que se borren
-                antes, escríbenos. Los enlaces que compartiste no se borran con la cuenta: desactívalos aparte.
-              </Term>
-            ) : null}
-          </Terms>
-        </Section>
-
-        <Section title="Quién más los recibe">
-          <p>Usamos estos servicios, que tratan los datos solo para que la app funcione:</p>
-          <Terms>
-            <Term name="Vercel">Publica la página y mide las visitas.</Term>
-            <Term name="Upstash">Guarda los enlaces compartidos.</Term>
             {ACCOUNTS_ENABLED ? (
               <>
-                <Term name="Supabase">Guarda las cuentas y sus horarios, en Estados Unidos.</Term>
-                <Term name="Google (Gmail)">Envía los correos con los códigos.</Term>
+                <Term name="Datos de la cuenta">
+                  Dirección de correo electrónico y contraseña, esta última almacenada mediante una función criptográfica
+                  irreversible.
+                </Term>
+                <Term name="Horarios">
+                  Nombre de los horarios, asignaturas, días, horas y salas que el Usuario guarda en su cuenta.
+                </Term>
+              </>
+            ) : null}
+            <Term name="Enlaces compartidos">
+              Nombre asignado por el Usuario y contenido del horario que decide compartir. Toda persona que disponga del
+              enlace puede acceder a esa información.
+            </Term>
+            <Term name="Datos técnicos">
+              Dirección IP{ACCOUNTS_ENABLED ? ", fecha y navegador de cada inicio de sesión" : ""} y estadísticas de uso:
+              páginas visitadas, incluidos los enlaces compartidos, sitio de procedencia, país y tipo de dispositivo.
+            </Term>
+          </Terms>
+          <p>
+            {ACCOUNTS_ENABLED ? "Cuando la Aplicación se utiliza sin una cuenta, los" : "Los"} horarios y las preferencias
+            se almacenan únicamente en el navegador del Usuario, salvo que este cree un enlace para compartirlos.
+          </p>
+        </Section>
+
+        <Section title="3. Finalidades y bases de licitud">
+          <p>Los datos personales se tratan con las siguientes finalidades:</p>
+          <List>
+            {ACCOUNTS_ENABLED ? (
+              <>
+                <li>Crear y administrar la cuenta del Usuario y almacenar sus horarios.</li>
+                <li>Enviar los códigos de verificación necesarios para operar la cuenta.</li>
+              </>
+            ) : null}
+            <li>Publicar los horarios que el Usuario decide compartir.</li>
+            <li>Resguardar la seguridad de la Aplicación y prevenir usos abusivos.</li>
+            <li>Elaborar estadísticas sobre el uso de la Aplicación.</li>
+          </List>
+          <p>
+            {ACCOUNTS_ENABLED
+              ? "La administración de la cuenta y la publicación de enlaces se basan"
+              : "La publicación de enlaces se basa"}{" "}
+            en el consentimiento del Usuario, que puede retirarse en cualquier momento sin afectar la licitud del
+            tratamiento previo. La seguridad y las estadísticas se basan en el interés legítimo del responsable en el
+            correcto funcionamiento del servicio.
+          </p>
+        </Section>
+
+        <Section title="4. Plazos de conservación">
+          <Terms>
+            {ACCOUNTS_ENABLED ? (
+              <Term name="Cuenta y horarios">
+                Se conservan mientras la cuenta se encuentre activa. Solicitada su eliminación, la cuenta permanece
+                desactivada durante seis (6) meses, período en el que el Usuario puede recuperarla iniciando sesión.
+                Transcurrido ese plazo, la cuenta y sus horarios se eliminan de forma definitiva. El Usuario puede
+                solicitar su eliminación anticipada por correo electrónico.
+              </Term>
+            ) : null}
+            <Term name="Enlaces compartidos">
+              Hasta que el Usuario los desactive o transcurran noventa (90) días sin visitas.
+              {ACCOUNTS_ENABLED ? " La eliminación de la cuenta no los desactiva." : ""}
+            </Term>
+            <Term name="Datos en el navegador">Hasta que el Usuario los elimine de su dispositivo.</Term>
+          </Terms>
+        </Section>
+
+        <Section title="5. Encargados y transferencia internacional">
+          <p>Para prestar el servicio, la Aplicación recurre a los siguientes proveedores:</p>
+          <Terms>
+            <Term name="Vercel">Alojamiento de la Aplicación y estadísticas de uso.</Term>
+            <Term name="Upstash">Almacenamiento de los enlaces compartidos.</Term>
+            {ACCOUNTS_ENABLED ? (
+              <>
+                <Term name="Supabase">Autenticación y almacenamiento de cuentas y horarios, en Estados Unidos.</Term>
+                <Term name="Google">Envío de correos electrónicos de verificación.</Term>
                 <Term name="Cloudflare">
-                  Comprueba que eres una persona cuando usas los formularios de la cuenta. Para eso recibe tu dirección
-                  IP y datos de tu navegador.
+                  Verificación contra accesos automatizados, para la cual recibe la dirección IP y datos del navegador.
                 </Term>
               </>
             ) : null}
           </Terms>
           <p>
-            Son empresas extranjeras, así que tus datos pueden guardarse fuera de Chile, en países con reglas de
-            protección distintas. También los entregaríamos si una autoridad lo exige por ley.
+            Estos proveedores pueden tratar los datos fuera de Chile, en países cuya normativa de protección de datos
+            puede diferir de la chilena. Los datos podrán comunicarse, además, a las autoridades competentes cuando una
+            obligación legal lo exija.
           </p>
         </Section>
 
-        <Section title="Cómo los protegemos">
+        <Section title="6. Cookies y almacenamiento local">
           <p>
-            La conexión siempre va cifrada y los enlaces tienen direcciones al azar que no aparecen en los buscadores.
+            {ACCOUNTS_ENABLED ? "La Aplicación utiliza cookies estrictamente necesarias para mantener la sesión iniciada. " : ""}
+            Los horarios, las preferencias, los enlaces creados y los horarios comparados se guardan en el almacenamiento
+            local del navegador. Las estadísticas de uso se obtienen sin cookies.
+          </p>
+        </Section>
+
+        <Section title="7. Seguridad de la información">
+          <p>
+            Se aplican medidas técnicas y organizativas para proteger los datos, entre ellas el cifrado de las
+            comunicaciones{ACCOUNTS_ENABLED ? ", el control de acceso a los horarios de cada cuenta" : ""} y el uso de
+            direcciones aleatorias, excluidas de los buscadores, para los enlaces compartidos.
             {ACCOUNTS_ENABLED
-              ? " Cada cuenta solo puede leer sus propios horarios. Quien administra la app puede acceder a la base de datos, y solo lo hace para mantenerla o ayudarte."
+              ? " El acceso administrativo a la base de datos se limita a labores de mantenimiento y soporte."
               : ""}
           </p>
         </Section>
 
-        <Section title="Tus derechos">
-          <p>Puedes pedirnos, gratis:</p>
-          <ul className="grid list-disc gap-1.5 pl-5 marker:text-muted-foreground">
-            <li>saber qué datos tuyos tenemos y recibir una copia,</li>
-            <li>corregirlos o borrarlos,</li>
-            <li>dejar de usarlos, o pausar su uso mientras revisamos tu solicitud.</li>
-          </ul>
+        <Section title="8. Derechos de los Usuarios">
+          <p>El Usuario puede ejercer gratuitamente los siguientes derechos respecto de sus datos personales:</p>
+          <List>
+            <li>Acceso: conocer los datos tratados y obtener una copia.</li>
+            <li>Rectificación: corregir datos inexactos, desactualizados o incompletos.</li>
+            <li>Supresión: solicitar la eliminación de sus datos.</li>
+            <li>Oposición: oponerse a un tratamiento determinado.</li>
+            <li>Portabilidad: recibir sus datos en un formato electrónico de uso común.</li>
+            <li>Bloqueo: suspender temporalmente el tratamiento mientras se resuelve una solicitud.</li>
+          </List>
           <p>
-            Varias cosas las haces directo en la app: descargar un respaldo desde Exportar, desactivar un enlace desde
-            Compartir{ACCOUNTS_ENABLED ? " y eliminar tu cuenta desde Mi cuenta" : ""}. Para lo demás, escribe a{" "}
-            <Contact />. Podemos pedirte que confirmes que los datos son tuyos.
+            Las solicitudes deben enviarse a <Contact />. El responsable podrá requerir antecedentes para verificar la
+            identidad del solicitante y responderá dentro de los plazos que establece la ley. Si la solicitud es
+            rechazada o no recibe respuesta, el Usuario puede reclamar ante la autoridad competente.
           </p>
           <p>
-            Te responderemos dentro del plazo que fija la ley chilena. Si no lo hacemos o no estás de acuerdo con la
-            respuesta, puedes reclamar ante la autoridad que corresponda.
-          </p>
-        </Section>
-
-        <Section title="Menores de edad">
-          <p>
-            {SITE_NAME} está pensada para estudiantes universitarios. Si tienes menos de 14 años, pide a tu madre, padre
-            o tutor que autorice el uso de tus datos antes de{" "}
-            {ACCOUNTS_ENABLED ? "crear una cuenta o " : ""}compartir un enlace.
+            La Aplicación permite, además, descargar un respaldo de los horarios desde «Exportar» y desactivar enlaces
+            desde «Compartir»{ACCOUNTS_ENABLED ? ", así como solicitar la eliminación de la cuenta desde «Mi cuenta»" : ""}.
           </p>
         </Section>
 
-        <Section title="Si este aviso cambia">
+        <Section title="9. Menores de edad">
           <p>
-            Publicaremos la versión nueva en esta página, con su fecha.
-            {ACCOUNTS_ENABLED ? " Si el cambio es importante, avisaremos por correo a quienes tengan cuenta." : ""}
+            La Aplicación está dirigida a estudiantes de educación superior. El tratamiento de datos de menores de catorce
+            (14) años requiere la autorización de su madre, padre o representante legal.
+          </p>
+        </Section>
+
+        <Section title="10. Modificaciones">
+          <p>
+            Esta política puede actualizarse para reflejar cambios en la Aplicación o en la legislación. La versión vigente
+            se publicará en esta página con su fecha de actualización.
+            {ACCOUNTS_ENABLED ? " Los cambios sustanciales se informarán por correo electrónico a los Usuarios con cuenta." : ""}
           </p>
         </Section>
       </main>
@@ -173,6 +203,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       {children}
     </section>
   )
+}
+
+function List({ children }: { children: React.ReactNode }) {
+  return <ul className="grid list-disc gap-1.5 pl-5 marker:text-muted-foreground">{children}</ul>
 }
 
 function Terms({ children }: { children: React.ReactNode }) {
