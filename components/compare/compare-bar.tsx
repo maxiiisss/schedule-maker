@@ -21,6 +21,8 @@ const PRIMARY =
 
 interface CompareBarProps {
   people: Person[]
+  /** How the schedule on screen is called in the comparison. */
+  ownLabel: string
   showFree: boolean
   onShowFreeChange: (value: boolean) => void
   /** Longest gap when everyone is free, if any. */
@@ -40,6 +42,7 @@ interface CompareBarProps {
  */
 export function CompareBar({
   people,
+  ownLabel,
   showFree,
   onShowFreeChange,
   bestSlot,
@@ -81,8 +84,9 @@ export function CompareBar({
       className="flex flex-col gap-2.5 rounded-xl border border-sky/40 bg-card px-3.5 py-3"
     >
       <p className="text-[13px] text-muted-foreground">
-        <span className="font-semibold text-foreground">Comparando</span> tu horario con{" "}
-        <span className="font-medium text-foreground">{names}</span>. Cada color es una persona, no un ramo.
+        <span className="font-semibold text-foreground">Comparando</span>{" "}
+        {ownLabel === OWN_LABEL ? "tu horario" : <span className="font-medium text-foreground">{ownLabel}</span>} con{" "}
+        <span className="font-medium text-foreground">{names}</span>. Cada color es un horario, no un ramo.
       </p>
 
       <ul aria-label="Horarios en la grilla" className="flex flex-wrap items-center gap-2">
@@ -93,7 +97,7 @@ export function CompareBar({
               className="size-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: resolveColor(PERSON_COLOR_IDS[0]).hex }}
             />
-            {OWN_LABEL}
+            {ownLabel}
             <span className="sr-only"> (tu horario, siempre visible)</span>
           </span>
         </li>
@@ -111,7 +115,7 @@ export function CompareBar({
 
       <div className="flex items-center gap-2">
         <Button variant="outline" onClick={onHideAll} className={cn(PRIMARY, "flex-1 roomy:flex-none")}>
-          Volver a mi horario
+          {ownLabel === OWN_LABEL ? "Volver a mi horario" : "Dejar de comparar"}
         </Button>
         {onManage ? <ManageButton onManage={onManage} /> : null}
       </div>

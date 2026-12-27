@@ -43,8 +43,8 @@ export function parseSharedSchedule(input: unknown): ParseResult {
   const name = raw.name === undefined ? "" : cleanText(raw.name, MAX_NAME_LENGTH)
   if (name === null) return { ok: false, error: "Invalid name." }
 
-  if (!Array.isArray(raw.courses) || raw.courses.length === 0) {
-    return { ok: false, error: "The schedule has no courses." }
+  if (!Array.isArray(raw.courses)) {
+    return { ok: false, error: "Invalid courses." }
   }
   if (raw.courses.length > MAX_COURSES) {
     return { ok: false, error: `A schedule can have at most ${MAX_COURSES} courses.` }

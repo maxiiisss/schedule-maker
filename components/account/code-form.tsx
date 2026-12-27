@@ -6,10 +6,20 @@ import { Button } from "@/components/ui/button"
 import { useCountdown } from "@/hooks/use-countdown"
 import { formatWait, resendWait, serverWait } from "@/lib/account/resend"
 import { authErrorMessage, CODE_LENGTH, codeError } from "@/lib/account/validation"
+import { FLASH_STORAGE_KEY } from "@/lib/schedule/storage-keys"
 import { createClient } from "@/lib/supabase/client"
 import { CodeField, focusFirstInvalid, FormError, Heading, SubmitButton } from "./form-parts"
 
-const DESTINATION = { email: "/account?confirmed=1", recovery: "/account/password" }
+const DESTINATION = { email: "/", recovery: "/account/password" }
+
+/** Shown by the schedule page, which is where people land. */
+function leaveMessage(message: string) {
+  try {
+    window.sessionStorage.setItem(FLASH_STORAGE_KEY, message)
+  } catch {
+    // storage unavailable: skip the message
+  }
+}
 
 /**
  * Second step of signing up and of recovering a password: type the code we emailed. It replaces
@@ -53,7 +63,10 @@ export function CodeForm({
 
     setBusy(true)
     const { error } = await createClient().auth.verifyOtp({ type, email, token: code })
-    if (!error) return window.location.assign(DESTINATION[type])
+    if (!error) {
+      if (type === "email") leaveMessage("Tu cuenta está lista. Tu horario se guarda en ella.")
+      return window.location.assign(DESTINATION[type])
+    }
     setBusy(false)
     if (error.code !== "otp_expired") return setErrors({ form: authErrorMessage(error.code) })
     // Supabase gives the same answer for a wrong code and for an expired one.

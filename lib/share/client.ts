@@ -1,6 +1,10 @@
 import type { Course } from "@/lib/schedule/types"
 
 const SHARE_KEY = "schedule:share:v1"
+
+/** Each schedule of an account has its own link; without an account there is only one. */
+const shareKey = (scheduleId?: string) => (scheduleId ? `${SHARE_KEY}:${scheduleId}` : SHARE_KEY)
+
 const NAME_KEY = "schedule:share-title"
 
 /** A link the user created from this browser, with the secret to revoke it. */
@@ -19,9 +23,9 @@ export type CreateShareResult =
   | { ok: true; share: OwnShare }
   | { ok: false; reason: ShareFailure }
 
-export function loadOwnShare(): OwnShare | null {
+export function loadOwnShare(scheduleId?: string): OwnShare | null {
   try {
-    const raw = window.localStorage.getItem(SHARE_KEY)
+    const raw = window.localStorage.getItem(shareKey(scheduleId))
     if (!raw) return null
     const share = JSON.parse(raw) as OwnShare
     return { ...share, name: share.name ?? "" }
@@ -30,13 +34,21 @@ export function loadOwnShare(): OwnShare | null {
   }
 }
 
-function saveOwnShare(share: OwnShare | null) {
+function saveOwnShare(share: OwnShare | null, scheduleId?: string) {
   try {
-    if (share) window.localStorage.setItem(SHARE_KEY, JSON.stringify(share))
-    else window.localStorage.removeItem(SHARE_KEY)
+    if (share) window.localStorage.setItem(shareKey(scheduleId), JSON.stringify(share))
+    else window.localStorage.removeItem(shareKey(scheduleId))
   } catch {
     // storage unavailable: the link still works, it just cannot be revoked later
   }
+}
+
+/** The link made before having an account goes with its schedule. */
+export function moveShareTo(scheduleId: string) {
+  const share = loadOwnShare()
+  if (!share) return
+  saveOwnShare(share, scheduleId)
+  saveOwnShare(null)
 }
 
 export function loadShareName(): string {
@@ -55,7 +67,11 @@ export function saveShareName(name: string) {
   }
 }
 
-export async function createShare(name: string, courses: Course[]): Promise<CreateShareResult> {
+export async function createShare(
+  name: string,
+  courses: Course[],
+  scheduleId?: string,
+): Promise<CreateShareResult> {
   try {
     const response = await fetch("/api/share", {
       method: "POST",
@@ -70,7 +86,7 @@ export async function createShare(name: string, courses: Course[]): Promise<Crea
 
     const data = (await response.json()) as { id: string; url: string; editToken: string }
     const share: OwnShare = { ...data, name: name.trim(), createdAt: Date.now() }
-    saveOwnShare(share)
+    saveOwnShare(share, scheduleId)
     return { ok: true, share }
   } catch {
     return { ok: false, reason: "failed" }
@@ -83,14 +99,14 @@ export async function createShare(name: string, courses: Course[]): Promise<Crea
  * The saved link is only forgotten when it is the revoked one: replacing a link saves the new
  * one first, and dropping it would leave that link public with no way to revoke it.
  */
-export async function revokeShare(share: OwnShare): Promise<boolean> {
+export async function revokeShare(share: OwnShare, scheduleId?: string): Promise<boolean> {
   try {
     const response = await fetch(`/api/share/${share.id}`, {
       method: "DELETE",
       headers: { "x-edit-token": share.editToken },
     })
     if (response.ok || response.status === 404) {
-      if (loadOwnShare()?.id === share.id) saveOwnShare(null)
+      if (loadOwnShare(scheduleId)?.id === share.id) saveOwnShare(null, scheduleId)
       return true
     }
     return false

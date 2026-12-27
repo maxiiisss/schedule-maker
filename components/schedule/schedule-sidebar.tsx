@@ -1,7 +1,6 @@
 "use client"
 
-import { CalendarRange, UserRound } from "lucide-react"
-import Link from "next/link"
+import { CalendarRange } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { resolveColor } from "@/lib/schedule/colors"
@@ -36,8 +35,7 @@ export function ScheduleSidebar({
   groups,
   focusKey,
   onFocus,
-  account,
-}: CourseListProps & { account: { label: string; href: string } | null }) {
+}: CourseListProps) {
   const totalMinutes = groups.reduce((sum, group) => sum + group.minutes, 0)
 
   return (
@@ -104,16 +102,6 @@ export function ScheduleSidebar({
           {groups.length} {groups.length === 1 ? "ramo" : "ramos"}
         </p>
       </div>
-
-      {account ? (
-        <Link
-          href={account.href}
-          className="-mt-2 flex h-10 items-center gap-2.5 rounded-md px-2 text-sm font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-        >
-          <UserRound className="size-4" aria-hidden />
-          {account.label}
-        </Link>
-      ) : null}
     </aside>
   )
 }

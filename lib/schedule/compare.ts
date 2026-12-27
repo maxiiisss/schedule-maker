@@ -11,6 +11,8 @@ export interface Person {
   courses: Course[]
   /** Share id it came from, to avoid adding the same link twice. */
   sourceId?: string
+  /** One of the schedules of the account. It follows the changes made there. */
+  scheduleId?: string
   /** Hidden people stay in the list but not in the grid. */
   visible: boolean
 }
@@ -33,11 +35,11 @@ export function nextPersonColor(people: Person[]): string {
  * Merge the user's courses with the visible people's into one list for the grid.
  * Blocks are colored by person (not by ramo) so overlaps read at a glance.
  */
-export function buildComparison(mine: Course[], people: Person[]): GridCourse[] {
+export function buildComparison(mine: Course[], people: Person[], ownLabel = OWN_LABEL): GridCourse[] {
   const own: GridCourse[] = mine.map((course) => ({
     ...course,
     colorId: PERSON_COLOR_IDS[0],
-    owner: OWN_LABEL,
+    owner: ownLabel,
   }))
 
   const others = people
