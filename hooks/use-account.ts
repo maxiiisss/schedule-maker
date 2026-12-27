@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-/** The session cookie of Supabase, which can be split in numbered parts. */
-const SESSION_COOKIE = /(?:^|; )sb-[^=]+-auth-token(?:\.\d+)?=/
-
-export const hasSession = () => SESSION_COOKIE.test(document.cookie)
+import { hasSession } from "@/lib/account/session"
 
 /**
  * Email of the signed-in user, null without a session, or undefined until it is known. Asks the server only when there is a session cookie,

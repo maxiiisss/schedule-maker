@@ -31,7 +31,7 @@ import {
 import { DAY_BY_ID } from "@/lib/schedule/constants"
 import { dayIdFromDate, weekViewDays } from "@/lib/schedule/days"
 import { mergeCourses } from "@/lib/schedule/merge"
-import { hasSession } from "@/hooks/use-account"
+import { hasSession } from "@/lib/account/session"
 import { leavePending } from "@/lib/account/pending-schedule"
 import { ACCOUNTS_ENABLED } from "@/lib/supabase/config"
 import { readPeople, withPerson, writePeople } from "@/lib/schedule/people"

@@ -5,14 +5,15 @@ import { useState } from "react"
 
 import { resendWait, serverWait } from "@/lib/account/resend"
 import { authErrorMessage, emailError, MIN_PASSWORD_LENGTH, newPasswordError } from "@/lib/account/validation"
-import { createClient } from "@/lib/supabase/client"
+import { createClient, keepSession } from "@/lib/supabase/client"
 import { CodeForm } from "./code-form"
-import { EmailField, focusFirstInvalid, FormError, Heading, linkClass, PasswordField, SubmitButton } from "./form-parts"
+import { EmailField, focusFirstInvalid, FormError, Heading, KeepSessionField, linkClass, PasswordField, SubmitButton } from "./form-parts"
 
 export function SignUpForm() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
+  const [keep, setKeep] = useState(true)
   const [busy, setBusy] = useState(false)
   /** Set once a code is on its way: seconds before another one can be asked for. */
   const [wait, setWait] = useState<number>()
@@ -24,6 +25,7 @@ export function SignUpForm() {
     if (found.email || found.password) return focusFirstInvalid(event.currentTarget)
 
     setBusy(true)
+    keepSession(keep)
     const { error } = await createClient().auth.signUp({ email: email.trim(), password })
     // An email that already has an account must look the same as a new one.
     // Being asked to wait means that a code was sent moments ago, so that one can be typed.
@@ -54,7 +56,7 @@ export function SignUpForm() {
   return (
     <form method="post" onSubmit={submit} noValidate className="grid gap-5">
       <Heading title="Crear una cuenta">
-        Es opcional: puedes seguir usando Sin Topes sin cuenta.
+        Guarda varios horarios y velos en todos tus dispositivos. Es opcional.
       </Heading>
       <EmailField value={email} onChange={setEmail} error={errors.email} />
       <PasswordField
@@ -65,6 +67,7 @@ export function SignUpForm() {
         error={errors.password}
         hint={`Al menos ${MIN_PASSWORD_LENGTH} caracteres.`}
       />
+      <KeepSessionField checked={keep} onChange={setKeep} />
       <FormError message={errors.form} />
       <SubmitButton busy={busy} busyLabel="Creando cuenta…">
         Crear cuenta

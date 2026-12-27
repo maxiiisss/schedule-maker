@@ -3,17 +3,20 @@
 import Link from "next/link"
 import { useState } from "react"
 
+import { buttonVariants } from "@/components/ui/button"
 import { authErrorMessage, emailError } from "@/lib/account/validation"
 import { FLASH_STORAGE_KEY } from "@/lib/schedule/storage-keys"
-import { createClient } from "@/lib/supabase/client"
+import { createClient, keepSession } from "@/lib/supabase/client"
+import { cn } from "@/lib/utils"
 import { CodeForm } from "./code-form"
-import { EmailField, focusFirstInvalid, FormError, Heading, linkClass, PasswordField, SubmitButton } from "./form-parts"
+import { EmailField, focusFirstInvalid, FormError, Heading, KeepSessionField, linkClass, PasswordField, SubmitButton } from "./form-parts"
 
 export function SignInForm() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
   const [unconfirmed, setUnconfirmed] = useState(false)
+  const [keep, setKeep] = useState(true)
   const [busy, setBusy] = useState(false)
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -23,6 +26,7 @@ export function SignInForm() {
     if (found.email || found.password) return focusFirstInvalid(event.currentTarget)
 
     setBusy(true)
+    keepSession(keep)
     const { error } = await createClient().auth.signInWithPassword({ email: email.trim(), password })
     if (error) {
       if (error.code === "email_not_confirmed") setUnconfirmed(true)
@@ -54,26 +58,45 @@ export function SignInForm() {
   return (
     // method="post" keeps the password out of the address bar if it is sent before React is ready.
     <form method="post" onSubmit={submit} noValidate className="grid gap-5">
-      <Heading title="Entrar" />
+      <Heading title="Guarda varios horarios con tu cuenta">
+        Entra o crea una para tener más de un horario y verlos en todos tus dispositivos. Es opcional.
+      </Heading>
       <EmailField value={email} onChange={setEmail} error={errors.email} />
-      <PasswordField
-        label="Contraseña"
-        autoComplete="current-password"
-        value={password}
-        onChange={setPassword}
-        error={errors.password}
-      />
+      <div className="relative">
+        <PasswordField
+          label="Contraseña"
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+          error={errors.password}
+        />
+        {/* Beside the label, but after the field for the keyboard. */}
+        <Link href="/recover" className={cn(linkClass, "absolute -top-[18px] right-0 items-end pb-1.5")}>
+          Olvidé mi contraseña
+        </Link>
+      </div>
+      <KeepSessionField checked={keep} onChange={setKeep} />
       <FormError message={errors.form} />
       <SubmitButton busy={busy} busyLabel="Entrando…">
         Entrar
       </SubmitButton>
-      <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <Link href="/signup" className={linkClass}>
+      <div className="-mt-2 grid gap-3">
+        <Link href="/signup" className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full")}>
           Crear una cuenta
         </Link>
-        <Link href="/recover" className={linkClass}>
-          Olvidé mi contraseña
+        <p aria-hidden className="flex items-center gap-3 text-[13px] text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+          o
+        </p>
+        <Link
+          href="/"
+          aria-describedby="without-account"
+          className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full")}
+        >
+          Seguir sin cuenta
         </Link>
+        <p id="without-account" className="text-center text-[13px] text-muted-foreground text-balance">
+          Tendrás un solo horario, guardado en este dispositivo.
+        </p>
       </div>
     </form>
   )
