@@ -4,6 +4,7 @@ import { Check, Copy, Link2, MessageCircle, Share2, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { DEFAULT_NAME } from "@/lib/account/schedule-sync"
 import {
   createShare,
   loadOwnShare,
@@ -24,10 +25,12 @@ const FAILURE_MESSAGES: Record<ShareFailure, string> = {
 
 interface SharePanelProps {
   courses: Course[]
+  /** The schedule of the account being shared, when there is one. */
+  schedule?: { id: string; name: string }
 }
 
 /** Create, copy, send and revoke a public link to the current schedule. */
-export function SharePanel({ courses }: SharePanelProps) {
+export function SharePanel({ courses, schedule }: SharePanelProps) {
   const [share, setShare] = useState<OwnShare | null>(null)
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
@@ -36,22 +39,23 @@ export function SharePanel({ courses }: SharePanelProps) {
   const [canShare, setCanShare] = useState(false)
 
   useEffect(() => {
-    setShare(loadOwnShare())
-    setName(loadShareName())
+    setShare(loadOwnShare(schedule?.id))
+    // The default name says nothing to whoever opens the link.
+    setName(schedule && schedule.name !== DEFAULT_NAME ? schedule.name : loadShareName())
     setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function")
-  }, [])
+  }, [schedule?.id, schedule?.name])
 
   const create = async () => {
     setBusy(true)
     setMessage(null)
     saveShareName(name)
     const previous = share
-    const result = await createShare(name, courses)
+    const result = await createShare(name, courses, schedule?.id)
     if (result.ok) {
       setShare(result.share)
       setCopied(false)
       // Replacing a link: the old one stops working.
-      if (previous) void revokeShare(previous)
+      if (previous) void revokeShare(previous, schedule?.id)
     } else {
       setMessage(FAILURE_MESSAGES[result.reason])
     }
@@ -62,7 +66,7 @@ export function SharePanel({ courses }: SharePanelProps) {
     if (!share) return
     setBusy(true)
     setMessage(null)
-    const done = await revokeShare(share)
+    const done = await revokeShare(share, schedule?.id)
     if (done) {
       setShare(null)
       setMessage("Dejaste de compartir. El enlace ya no funciona.")
@@ -144,7 +148,7 @@ export function SharePanel({ courses }: SharePanelProps) {
             El enlace muestra el horario tal como estaba al crearlo ({new Date(share.createdAt).toLocaleDateString("es")}).
             Si lo cambias, crea un enlace nuevo: el anterior dejará de funcionar.
           </p>
-          <Button variant="outline" onClick={create} disabled={busy || courses.length === 0} className="h-9 justify-start px-3">
+          <Button variant="outline" onClick={create} disabled={busy} className="h-9 justify-start px-3">
             <Link2 className="size-4" />
             Crear enlace nuevo
           </Button>
@@ -164,7 +168,7 @@ export function SharePanel({ courses }: SharePanelProps) {
           </label>
           <Button
             onClick={create}
-            disabled={busy || courses.length === 0}
+            disabled={busy}
             className="h-9 justify-start px-3"
           >
             <Link2 className="size-4" />
@@ -172,7 +176,7 @@ export function SharePanel({ courses }: SharePanelProps) {
           </Button>
           <p className="text-xs text-muted-foreground text-pretty">
             {courses.length === 0
-              ? "Agrega al menos un ramo para poder compartir tu horario."
+              ? "Se creará un enlace público. Tu horario aún no tiene ramos: quien lo abra lo verá vacío, y si agregas ramos después tendrás que crear un enlace nuevo."
               : "Se creará un enlace público: cualquiera que lo tenga podrá ver tus ramos, horarios y salas. Caduca a los 90 días sin visitas."}
           </p>
         </>

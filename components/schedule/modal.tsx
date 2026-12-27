@@ -29,17 +29,28 @@ export function Modal({ open, onClose, title, description, children, footer }: M
   const previouslyFocused = useRef<HTMLElement | null>(null)
   const titleId = useRef(`modal-title-${Math.random().toString(36).slice(2)}`)
   const descId = useRef(`modal-desc-${Math.random().toString(36).slice(2)}`)
+  // Read when used: the effect below moves the focus, so it must not run again on every render.
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  }, [onClose])
   const drag = useRef<{ startY: number; startTime: number } | null>(null)
   // After closing, keep the dialog mounted for its exit animation (not after a drag-dismiss,
   // where the sheet is already off screen).
   const [exiting, setExiting] = useState(false)
   const skipExit = useRef(false)
+  const wasOpen = useRef(false)
 
   // Freeze the page behind the sheet, also on iOS where `overflow: hidden` is not enough.
   useScrollLock(open)
 
   useEffect(() => {
-    if (open) return
+    if (open) {
+      wasOpen.current = true
+      return
+    }
+    // Nothing to animate on the first render of a closed dialog.
+    if (!wasOpen.current) return
     if (skipExit.current) {
       skipExit.current = false
       return
@@ -56,7 +67,7 @@ export function Modal({ open, onClose, title, description, children, footer }: M
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        onClose()
+        close.current()
         return
       }
       if (event.key !== "Tab" || !panelRef.current) return
@@ -95,7 +106,7 @@ export function Modal({ open, onClose, title, description, children, footer }: M
       document.removeEventListener("keydown", onKeyDown)
       previouslyFocused.current?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
   // Phones only: drag the handle down to dismiss the sheet. Plain pointer events, no library.
   const dragOffset = (event: React.PointerEvent) =>

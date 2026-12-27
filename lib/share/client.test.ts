@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { createShare, loadOwnShare, revokeShare } from "./client"
+import { createShare, loadOwnShare, moveShareTo, revokeShare } from "./client"
 
 let created = 0
 let deleteStatus = 204
@@ -51,5 +51,19 @@ describe("revokeShare", () => {
 
     expect(await revokeShare(share)).toBe(false)
     expect(loadOwnShare()).toEqual(share)
+  })
+})
+
+describe("links of an account", () => {
+  it("keeps one link per schedule and takes along the one made before", async () => {
+    const before = await create()
+    moveShareTo("s1")
+    expect(loadOwnShare()).toBeNull()
+    expect(loadOwnShare("s1")).toEqual(before)
+
+    await createShare("Otro", [], "s2")
+    expect(await revokeShare(before, "s1")).toBe(true)
+    expect(loadOwnShare("s1")).toBeNull()
+    expect(loadOwnShare("s2")?.name).toBe("Otro")
   })
 })

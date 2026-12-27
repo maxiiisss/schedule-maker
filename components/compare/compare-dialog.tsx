@@ -1,6 +1,6 @@
 "use client"
 
-import { Eye, EyeOff, History, Plus, X } from "lucide-react"
+import { CalendarPlus, Eye, EyeOff, History, Plus, X } from "lucide-react"
 import { useState } from "react"
 
 import { Modal } from "@/components/schedule/modal"
@@ -28,6 +28,8 @@ interface CompareDialogProps {
   onRestoreFromHistory: (entry: HistoryEntry) => AddLinkResult
   onForgetHistory: (sourceId: string) => void
   onClearHistory: () => void
+  /** Saves a copy among the schedules of the account; missing without one. */
+  onSave?: (person: Person) => Promise<AddLinkResult>
 }
 
 /** Add, show/hide, rename and remove the schedules being compared. */
@@ -43,6 +45,7 @@ export function CompareDialog({
   onRestoreFromHistory,
   onForgetHistory,
   onClearHistory,
+  onSave,
 }: CompareDialogProps) {
   const [link, setLink] = useState("")
   const [busy, setBusy] = useState(false)
@@ -118,6 +121,7 @@ export function CompareDialog({
                   onRename={onRename}
                   onToggle={onToggle}
                   onRemove={onRemove}
+                  onSave={onSave && (async (item) => setResult(await onSave(item)))}
                 />
               ))}
             </ul>
@@ -157,8 +161,8 @@ export function CompareDialog({
         ) : null}
 
         <p className="text-xs text-muted-foreground text-pretty">
-          Los horarios que agregas se guardan solo en este dispositivo. Son una copia del momento en que
-          se compartieron.
+          Esta comparación se guarda solo en este dispositivo. Cada horario es una copia del momento en que
+          se compartió.
         </p>
       </div>
     </Modal>
@@ -170,12 +174,15 @@ function PersonRow({
   onRename,
   onToggle,
   onRemove,
+  onSave,
 }: {
   person: Person
   onRename: (id: string, name: string) => void
   onToggle: (id: string) => void
   onRemove: (id: string) => void
+  onSave?: (person: Person) => Promise<void>
 }) {
+  const [saving, setSaving] = useState(false)
   const color = resolveColor(person.colorId).hex
   const blocks = person.courses.reduce((sum, course) => sum + course.days.length, 0)
 
@@ -208,6 +215,22 @@ function PersonRow({
           {blocks === 1 ? "bloque" : "bloques"}
         </p>
       </div>
+      {onSave ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={saving}
+          onClick={async () => {
+            setSaving(true)
+            await onSave(person)
+            setSaving(false)
+          }}
+          aria-label={`Guardar «${person.name}» en mis horarios`}
+          title="Guardar en mis horarios"
+        >
+          <CalendarPlus className="size-4" />
+        </Button>
+      ) : null}
       <Button
         variant="ghost"
         size="icon"

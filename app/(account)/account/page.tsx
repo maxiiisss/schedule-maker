@@ -11,21 +11,20 @@ export const metadata: Metadata = { title: "Mi cuenta" }
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ confirmed?: string; password?: string }>
+  searchParams: Promise<{ password?: string }>
 }) {
   const email = await getAccountEmail()
   if (!email) redirect("/login")
-  const { confirmed, password } = await searchParams
+  const { password } = await searchParams
 
   return (
     <div className="grid gap-6">
       <Heading title="Mi cuenta">
         Entraste como <strong className="font-medium text-foreground [overflow-wrap:anywhere]">{email}</strong>.
       </Heading>
-      {confirmed ? <Notice>Tu correo quedó confirmado.</Notice> : null}
       {password ? <Notice>Tu contraseña cambió. En una hora como máximo se cerrará tu sesión en los demás dispositivos.</Notice> : null}
       <p className="text-sm text-muted-foreground text-pretty">
-        Por ahora tu horario se sigue guardando solo en este navegador.
+        Tus horarios se guardan en tu cuenta y los ves en cualquier dispositivo donde entres.
       </p>
       <div className="grid justify-items-start gap-2">
         <Link href="/account/password" className={linkClass}>

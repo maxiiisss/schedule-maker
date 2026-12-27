@@ -42,6 +42,18 @@ export function useSchedule(initial: Course[] = []) {
       // ignore unreadable storage and keep the initial schedule
     }
     setHydrated(true)
+
+    // Another tab changed the schedule. Without this, the next edit here would undo it.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== SCHEDULE_STORAGE_KEY) return
+      try {
+        setCourses(readableCourses(JSON.parse(event.newValue ?? "[]")))
+      } catch {
+        // unreadable: keep what is on screen
+      }
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
   }, [])
 
   /** Adds one block per draft (one per time slot). Nothing is added unless every draft is valid. */
