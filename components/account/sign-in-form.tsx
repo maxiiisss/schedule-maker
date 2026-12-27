@@ -44,6 +44,7 @@ export function SignInForm() {
       <CodeForm
         type="email"
         email={email.trim()}
+        wait={0}
         text="Falta confirmar tu cuenta. Usa el código que enviamos a"
         note="¿No lo encuentras o ya venció? Pide otro."
       />

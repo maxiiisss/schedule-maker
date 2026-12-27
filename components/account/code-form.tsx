@@ -1,8 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { useCountdown } from "@/hooks/use-countdown"
+import { formatWait, resendWait, serverWait } from "@/lib/account/resend"
 import { authErrorMessage, CODE_LENGTH, codeError } from "@/lib/account/validation"
 import { createClient } from "@/lib/supabase/client"
 import { CodeField, focusFirstInvalid, FormError, Heading, SubmitButton } from "./form-parts"
@@ -18,19 +20,27 @@ export function CodeForm({
   email,
   text,
   note,
+  wait,
   children,
 }: {
   type: keyof typeof DESTINATION
   email: string
   text: string
   note: string
+  /** Seconds before another code can be asked for; 0 when none was sent just now. */
+  wait: number
   children?: React.ReactNode
 }) {
   const [code, setCode] = useState("")
   const [errors, setErrors] = useState<{ code?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
   const [resending, setResending] = useState(false)
+  // State only changes on the next render: this also stops presses that arrive before it.
+  const sending = useRef(false)
   const [resent, setResent] = useState("")
+  const [tooSoon, setTooSoon] = useState("")
+  const [timesSent, setTimesSent] = useState(0)
+  const [left, startWait] = useCountdown(wait)
   useEffect(() => document.getElementById("code")?.focus(), [])
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -52,18 +62,30 @@ export function CodeForm({
   }
 
   const resend = async () => {
+    if (sending.current) return
+    if (left > 0) return setTooSoon(`Espera ${formatWait(left)} para pedir otro código.`)
+    sending.current = true
     setResending(true)
+    setTooSoon("")
     setResent("")
     setErrors({})
     const { auth } = createClient()
     const { error } =
       type === "email" ? await auth.resend({ type: "signup", email }) : await auth.resetPasswordForEmail(email)
-    if (error) {
+    const askedToWait = error && serverWait(error)
+    if (askedToWait) {
+      startWait(askedToWait)
+      setResent("Ya te enviamos un código hace poco. Revisa tu correo.")
+    } else if (error) {
       setErrors({ form: authErrorMessage(error.code) })
     } else {
       setCode("")
+      // The first wait was for the code that brought people here.
+      startWait(resendWait(timesSent + 1))
+      setTimesSent(timesSent + 1)
       setResent("Listo. Usa el código del último correo: el anterior ya no sirve.")
     }
+    sending.current = false
     setResending(false)
   }
 
@@ -84,11 +106,26 @@ export function CodeForm({
       </SubmitButton>
       <p className="text-sm text-muted-foreground text-pretty">{note}</p>
       <div className="grid gap-2">
-        <Button type="button" variant="outline" onClick={resend} disabled={resending} className="h-11 w-full">
+        {/* aria-disabled instead of disabled: the button keeps the focus and can say how long to wait. */}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={resend}
+          aria-disabled={resending || left > 0}
+          className="h-11 w-full aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground aria-disabled:hover:bg-secondary aria-disabled:active:scale-100!"
+        >
           {resending ? "Enviando…" : "Enviar otro código"}
+          {!resending && left > 0 ? (
+            // Hidden from screen readers, which would read the name again every second.
+            <span aria-hidden>en {formatWait(left)}</span>
+          ) : null}
         </Button>
         <p role="status" className="text-[13px] text-muted-foreground">
           {resent}
+        </p>
+        {/* The button already shows the time; this says it to screen readers when it is pressed early. */}
+        <p role="status" className="sr-only">
+          {tooSoon}
         </p>
       </div>
       {children}
