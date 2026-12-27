@@ -33,6 +33,9 @@ describe("authErrorMessage", () => {
   it("does not tell whether the email exists", () => {
     expect(authErrorMessage("invalid_credentials")).toBe("El correo o la contraseña no coinciden.")
   })
+  it("says what to do when the captcha did not work", () => {
+    expect(authErrorMessage("captcha_failed")).toContain("bloqueador")
+  })
   it("has a fallback for unknown and missing codes", () => {
     expect(authErrorMessage(undefined)).toBe(authErrorMessage("something_new"))
   })

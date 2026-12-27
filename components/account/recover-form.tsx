@@ -8,6 +8,7 @@ import { authErrorMessage, emailError } from "@/lib/account/validation"
 import { createClient } from "@/lib/supabase/client"
 import { CodeForm } from "./code-form"
 import { EmailField, focusFirstInvalid, FormError, Heading, linkClass, SubmitButton } from "./form-parts"
+import { useCaptcha } from "./use-captcha"
 
 export function RecoverForm() {
   const [email, setEmail] = useState("")
@@ -16,6 +17,8 @@ export function RecoverForm() {
   /** Set once a code is on its way: seconds before another one can be asked for. */
   const [wait, setWait] = useState<number>()
 
+  const { captcha, getToken } = useCaptcha()
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const found = emailError(email)
@@ -23,7 +26,9 @@ export function RecoverForm() {
     if (found) return focusFirstInvalid(event.currentTarget)
 
     setBusy(true)
-    const { error } = await createClient().auth.resetPasswordForEmail(email.trim())
+    const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
+      captchaToken: await getToken(),
+    })
     // Being asked to wait means that a code was sent moments ago, so that one can be typed.
     const askedToWait = error ? serverWait(error) : resendWait(0)
     if (askedToWait) setWait(askedToWait)
@@ -52,6 +57,7 @@ export function RecoverForm() {
       <Heading title="Recuperar contraseña">Te enviaremos un código para elegir otra.</Heading>
       <EmailField value={email} onChange={setEmail} error={errors.email} />
       <FormError message={errors.form} />
+      {captcha}
       <SubmitButton busy={busy} busyLabel="Enviando…">
         Enviar código
       </SubmitButton>

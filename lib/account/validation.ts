@@ -35,6 +35,8 @@ export function authErrorMessage(code: string | undefined): string {
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
       return "Hubo demasiados intentos. Espera unos minutos y vuelve a probar."
+    case "captcha_failed":
+      return "No pudimos comprobar que eres una persona. Si usas un bloqueador, desactívalo en esta página y vuelve a intentarlo."
     case "signup_disabled":
       return "Por ahora no se pueden crear cuentas nuevas."
     case "session_not_found":
