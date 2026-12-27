@@ -1,0 +1,71 @@
+"use client"
+
+import Link from "next/link"
+import { useState } from "react"
+
+import { authErrorMessage, emailError, MIN_PASSWORD_LENGTH, newPasswordError } from "@/lib/account/validation"
+import { createClient } from "@/lib/supabase/client"
+import { CodeForm } from "./code-form"
+import { EmailField, focusFirstInvalid, FormError, Heading, linkClass, PasswordField, SubmitButton } from "./form-parts"
+
+export function SignUpForm() {
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
+  const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState(false)
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const found = { email: emailError(email), password: newPasswordError(password) }
+    setErrors(found)
+    if (found.email || found.password) return focusFirstInvalid(event.currentTarget)
+
+    setBusy(true)
+    const { error } = await createClient().auth.signUp({ email: email.trim(), password })
+    // An email that already has an account must look the same as a new one.
+    if (error && error.code !== "user_already_exists") setErrors({ form: authErrorMessage(error.code) })
+    else setSent(true)
+    setBusy(false)
+  }
+
+  if (sent) {
+    // The same screen whether or not the email already had an account, so nobody can find out.
+    return (
+      <CodeForm
+        type="email"
+        email={email.trim()}
+        text="Para activar tu cuenta, usa el código que enviamos a"
+        note="¿No llega? Revisa el correo no deseado. Si ya tenías una cuenta con este correo, no te enviaremos nada: entra con tu contraseña."
+      >
+        <Link href="/entrar" className={`${linkClass} justify-self-start`}>
+          Ir a Entrar
+        </Link>
+      </CodeForm>
+    )
+  }
+
+  return (
+    <form method="post" onSubmit={submit} noValidate className="grid gap-5">
+      <Heading title="Crear una cuenta">
+        Es opcional: puedes seguir usando Sin Topes sin cuenta.
+      </Heading>
+      <EmailField value={email} onChange={setEmail} error={errors.email} />
+      <PasswordField
+        label="Contraseña"
+        autoComplete="new-password"
+        value={password}
+        onChange={setPassword}
+        error={errors.password}
+        hint={`Al menos ${MIN_PASSWORD_LENGTH} caracteres.`}
+      />
+      <FormError message={errors.form} />
+      <SubmitButton busy={busy} busyLabel="Creando cuenta…">
+        Crear cuenta
+      </SubmitButton>
+      <Link href="/entrar" className={`${linkClass} justify-self-start`}>
+        Ya tengo una cuenta
+      </Link>
+    </form>
+  )
+}
