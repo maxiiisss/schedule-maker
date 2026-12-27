@@ -27,8 +27,8 @@ const readCookies = () =>
   parseCookieHeader(document.cookie).map(({ name, value }) => ({ name, value: value ?? "" }))
 
 /** Supabase has no code just for this: it is the one for signing in by email, which the app does not use. */
-export const sendDeletionCode = (email: string) =>
-  createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+export const sendDeletionCode = (email: string, captchaToken: string | undefined) =>
+  createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false, captchaToken } })
 
 /**
  * Call it right after signing in: coming back cancels the deletion of the account. Returns whether it was

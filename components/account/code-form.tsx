@@ -9,6 +9,7 @@ import { authErrorMessage, CODE_LENGTH, codeError } from "@/lib/account/validati
 import { FLASH_STORAGE_KEY } from "@/lib/schedule/storage-keys"
 import { createClient, RESTORED_MESSAGE, restoreAccount, sendDeletionCode } from "@/lib/supabase/client"
 import { CodeField, focusFirstInvalid, FormError, Heading, SubmitButton } from "./form-parts"
+import { useCaptcha } from "./use-captcha"
 
 const DESTINATION = { email: "/", recovery: "/account/password", deletion: "/" }
 
@@ -58,6 +59,8 @@ export function CodeForm({
   const [left, startWait] = useCountdown(wait)
   useEffect(() => document.getElementById("code")?.focus(), [])
 
+  const { captcha, getToken } = useCaptcha()
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = event.currentTarget
@@ -99,12 +102,13 @@ export function CodeForm({
     setResent("")
     setErrors({})
     const { auth } = createClient()
+    const captchaToken = await getToken()
     const { error } =
       type === "email"
-        ? await auth.resend({ type: "signup", email })
+        ? await auth.resend({ type: "signup", email, options: { captchaToken } })
         : type === "recovery"
-          ? await auth.resetPasswordForEmail(email)
-          : await sendDeletionCode(email)
+          ? await auth.resetPasswordForEmail(email, { captchaToken })
+          : await sendDeletionCode(email, captchaToken)
     const askedToWait = error && serverWait(error)
     if (askedToWait) {
       startWait(askedToWait)
@@ -144,6 +148,7 @@ export function CodeForm({
         </SubmitButton>
       )}
       <p className="text-sm text-muted-foreground text-pretty">{note}</p>
+      {captcha}
       <div className="grid gap-2">
         {/* aria-disabled instead of disabled: the button keeps the focus and can say how long to wait. */}
         <Button
