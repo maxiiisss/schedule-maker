@@ -1,4 +1,5 @@
 import { COLOR_BY_ID, DAYS } from "@/lib/schedule/constants"
+import { plainText } from "@/lib/schedule/text"
 import type { Course, DayId } from "@/lib/schedule/types"
 import { validateCourseDraft } from "@/lib/schedule/validation"
 
@@ -26,7 +27,7 @@ export type ParseResult =
 
 function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null
-  const text = value.trim()
+  const text = plainText(value).trim()
   return text.length <= max ? text : null
 }
 
@@ -73,7 +74,7 @@ export function parseSharedSchedule(input: unknown): ParseResult {
     courses.push({
       id: `c${courses.length}`,
       ...draft,
-      colorId: COLOR_BY_ID[colorId] ? colorId : "blue",
+      colorId: Object.hasOwn(COLOR_BY_ID, colorId) ? colorId : "blue",
     })
   }
 

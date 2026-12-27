@@ -1,3 +1,4 @@
+import { hasVisibleText } from "./text"
 import { timeToMinutes } from "./time"
 import type { CourseDraft, ValidationError } from "./types"
 
@@ -17,7 +18,7 @@ function isValidTimeFormat(time: string): boolean {
 export function validateCourseDraft(draft: CourseDraft): ValidationError[] {
   const errors: ValidationError[] = []
 
-  if (!draft.title.trim()) {
+  if (!hasVisibleText(draft.title)) {
     errors.push({ field: "title", message: "Ingresa el nombre del ramo." })
   }
 

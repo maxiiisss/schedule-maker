@@ -131,7 +131,7 @@ export function CodeForm({
         value={code}
         onChange={setCode}
         error={errors.code}
-        hint={`Son ${CODE_LENGTH} números. Vence en una hora.`}
+        hint={`Son ${CODE_LENGTH} números. Vence en 15 minutos.`}
       />
       <FormError message={errors.form} />
       {type === "deletion" ? (

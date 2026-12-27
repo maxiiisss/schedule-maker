@@ -37,6 +37,7 @@ import type { HistoryEntry } from "@/lib/schedule/history"
 import { DAY_BY_ID } from "@/lib/schedule/constants"
 import { getCourseGroups } from "@/lib/schedule/courses"
 import { dayIdFromDate, hasWeekendCourses, weekViewDays } from "@/lib/schedule/days"
+import { MAX_BACKUP_FILE_BYTES, parseBackup } from "@/lib/schedule/backup"
 import { FLASH_STORAGE_KEY } from "@/lib/schedule/storage-keys"
 import type { Course, CourseDraft, DayId } from "@/lib/schedule/types"
 import { fetchShared, parseShareId } from "@/lib/share/client"
@@ -400,12 +401,12 @@ export function ScheduleView() {
     if (!file) return
 
     try {
-      const parsed: unknown = JSON.parse(await file.text())
-      if (!Array.isArray(parsed) || !parsed.every(isCourse)) throw new Error("invalid")
-      restoreCourses(parsed)
+      const restored = file.size <= MAX_BACKUP_FILE_BYTES ? parseBackup(await file.text()) : null
+      if (!restored) return setSaveMessage("El archivo no contiene un horario válido.")
+      restoreCourses(restored)
       setSaveMessage("Horario restaurado correctamente.")
     } catch {
-      setSaveMessage("El archivo no contiene un horario válido.")
+      setSaveMessage("No se pudo leer el archivo.")
     }
   }
 
@@ -926,21 +927,6 @@ export function ScheduleView() {
         }}
       />
     </div>
-  )
-}
-
-function isCourse(value: unknown): value is Course {
-  if (!value || typeof value !== "object") return false
-  const course = value as Partial<Course>
-  return (
-    typeof course.id === "string" &&
-    typeof course.title === "string" &&
-    typeof course.room === "string" &&
-    typeof course.start === "string" &&
-    typeof course.end === "string" &&
-    typeof course.colorId === "string" &&
-    Array.isArray(course.days) &&
-    course.days.every((day) => typeof day === "string")
   )
 }
 

@@ -55,8 +55,11 @@ export function hourRangeFor(courses: ReadonlyArray<{ start: string; end: string
   let start = DEFAULT_HOUR_RANGE.start
   let end = DEFAULT_HOUR_RANGE.end
   for (const course of courses) {
-    start = Math.min(start, Math.floor(timeToMinutes(course.start) / 60))
-    end = Math.max(end, Math.ceil(timeToMinutes(course.end) / 60))
+    const from = timeToMinutes(course.start)
+    const to = timeToMinutes(course.end)
+    // One unreadable time must not take the hours away from every other course.
+    if (Number.isFinite(from)) start = Math.min(start, Math.floor(from / 60))
+    if (Number.isFinite(to)) end = Math.max(end, Math.ceil(to / 60))
   }
   return { start: Math.max(0, start), end: Math.min(24, end) }
 }

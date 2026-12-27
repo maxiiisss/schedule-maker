@@ -22,8 +22,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 })
   }
 
-  const body = await request.text()
-  if (body.length > MAX_BODY_LENGTH) {
+  // Known before downloading it, unless whoever sends it lies.
+  const declared = Number(request.headers.get("content-length"))
+  const body = declared > MAX_BODY_LENGTH * 4 ? null : await request.text()
+  if (body === null || body.length > MAX_BODY_LENGTH) {
     return NextResponse.json({ error: "The schedule is too large." }, { status: 413 })
   }
 
