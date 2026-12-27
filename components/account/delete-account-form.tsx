@@ -11,6 +11,7 @@ import { createClient, sendDeletionCode } from "@/lib/supabase/client"
 import { PrivacyLink } from "@/components/privacy-link"
 import { CodeForm } from "./code-form"
 import { ConfirmWordField, focusFirstInvalid, FormError, Heading, linkClass, SubmitButton } from "./form-parts"
+import { useCaptcha } from "./use-captcha"
 
 const WORD = "ELIMINAR"
 
@@ -39,6 +40,8 @@ export function DeleteAccountForm({ email }: { email: string }) {
   /** Set once a code is on its way: seconds before another one can be asked for. */
   const [wait, setWait] = useState<number>()
 
+  const { captcha, getToken } = useCaptcha()
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     // Together or letter by letter: "ELIMINAR" and "E L I M I N A R" both count.
@@ -48,7 +51,7 @@ export function DeleteAccountForm({ email }: { email: string }) {
 
     setBusy(true)
     setProblem(undefined)
-    const { error } = await sendDeletionCode(email)
+    const { error } = await sendDeletionCode(email, await getToken())
     // Being asked to wait means that a code was sent moments ago, so that one can be typed.
     const askedToWait = error ? serverWait(error) : resendWait(0)
     if (askedToWait) setWait(askedToWait)
@@ -100,6 +103,7 @@ export function DeleteAccountForm({ email }: { email: string }) {
         hint="Después te enviaremos un código a tu correo. Nada cambia hasta que lo escribas."
       />
       <FormError message={problem} />
+      {captcha}
       <div className="grid gap-1">
         <SubmitButton busy={busy} busyLabel="Enviando…">
           Enviar código

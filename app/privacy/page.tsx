@@ -107,6 +107,10 @@ export default function PrivacyPage() {
               <>
                 <Term name="Supabase">Guarda las cuentas y sus horarios, en Estados Unidos.</Term>
                 <Term name="Google (Gmail)">Envía los correos con los códigos.</Term>
+                <Term name="Cloudflare">
+                  Comprueba que eres una persona cuando usas los formularios de la cuenta. Para eso recibe tu dirección
+                  IP y datos de tu navegador.
+                </Term>
               </>
             ) : null}
           </Terms>

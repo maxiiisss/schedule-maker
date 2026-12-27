@@ -88,6 +88,7 @@ En el proyecto de Supabase en la nube hay que configurar a mano, dentro de Authe
 4. Confirmación de correo activada, contraseñas de al menos 8 caracteres y códigos (**Email OTP length**) de 6 números que vencen en 15 minutos (**Email OTP expiration**, 900 segundos). Activa también **Secure password change**: así una sesión abierta hace más de un día no basta para cambiar la contraseña.
 5. **Tablas:** ejecuta en el SQL Editor los archivos de `supabase/migrations/`, en orden. Cada persona solo puede leer y cambiar sus propios horarios. `delete_account` permite eliminar la propia cuenta sin usar la clave secreta, y pide haber escrito un código enviado al correo en los últimos 10 minutos. La cuenta queda desactivada: si la persona inicia sesión la recupera, y si no, una tarea diaria (`pg_cron`) la borra para siempre a los 6 meses.
 6. Confirmación de teléfono activada, aunque no se usen teléfonos: apagada, el registro revela qué correos ya tienen cuenta.
+7. **CAPTCHA:** crea un widget de Cloudflare Turnstile en modo Managed para tu dominio. La clave del sitio va en `NEXT_PUBLIC_TURNSTILE_SITE_KEY`; la secreta, solo en **Authentication → Attack Protection** de Supabase. Publica primero la app con la clave del sitio y activa después la protección: al revés, nadie podría entrar. Para probar en local sirven las [claves de prueba](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
 
 ## 🛠️ Tecnologías
 

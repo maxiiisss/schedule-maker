@@ -10,6 +10,7 @@ import { createClient, keepSession, RESTORED_MESSAGE, restoreAccount } from "@/l
 import { cn } from "@/lib/utils"
 import { CodeForm } from "./code-form"
 import { EmailField, focusFirstInvalid, FormError, Heading, KeepSessionField, linkClass, PasswordField, SubmitButton } from "./form-parts"
+import { useCaptcha } from "./use-captcha"
 
 export function SignInForm() {
   const [email, setEmail] = useState("")
@@ -19,6 +20,8 @@ export function SignInForm() {
   const [keep, setKeep] = useState(true)
   const [busy, setBusy] = useState(false)
 
+  const { captcha, getToken } = useCaptcha()
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const found = { email: emailError(email), password: password ? undefined : "Escribe tu contraseña." }
@@ -27,7 +30,11 @@ export function SignInForm() {
 
     setBusy(true)
     keepSession(keep)
-    const { error } = await createClient().auth.signInWithPassword({ email: email.trim(), password })
+    const { error } = await createClient().auth.signInWithPassword({
+      email: email.trim(),
+      password,
+      options: { captchaToken: await getToken() },
+    })
     if (error) {
       if (error.code === "email_not_confirmed") setUnconfirmed(true)
       else setErrors({ form: authErrorMessage(error.code) })
@@ -78,6 +85,7 @@ export function SignInForm() {
       </div>
       <KeepSessionField checked={keep} onChange={setKeep} />
       <FormError message={errors.form} />
+      {captcha}
       <SubmitButton busy={busy} busyLabel="Entrando…">
         Entrar
       </SubmitButton>

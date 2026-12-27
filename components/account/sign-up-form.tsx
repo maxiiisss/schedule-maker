@@ -9,6 +9,7 @@ import { PrivacyLink } from "@/components/privacy-link"
 import { createClient, keepSession } from "@/lib/supabase/client"
 import { CodeForm } from "./code-form"
 import { EmailField, focusFirstInvalid, FormError, Heading, KeepSessionField, linkClass, PasswordField, SubmitButton } from "./form-parts"
+import { useCaptcha } from "./use-captcha"
 
 export function SignUpForm() {
   const [email, setEmail] = useState("")
@@ -19,6 +20,8 @@ export function SignUpForm() {
   /** Set once a code is on its way: seconds before another one can be asked for. */
   const [wait, setWait] = useState<number>()
 
+  const { captcha, getToken } = useCaptcha()
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const found = { email: emailError(email), password: newPasswordError(password) }
@@ -27,7 +30,11 @@ export function SignUpForm() {
 
     setBusy(true)
     keepSession(keep)
-    const { error } = await createClient().auth.signUp({ email: email.trim(), password })
+    const { error } = await createClient().auth.signUp({
+      email: email.trim(),
+      password,
+      options: { captchaToken: await getToken() },
+    })
     // An email that already has an account must look the same as a new one.
     // Being asked to wait means that a code was sent moments ago, so that one can be typed.
     const askedToWait = error ? serverWait(error) : resendWait(0)
@@ -80,6 +87,7 @@ export function SignUpForm() {
       />
       <KeepSessionField checked={keep} onChange={setKeep} />
       <FormError message={errors.form} />
+      {captcha}
       <div className="grid gap-2.5">
         <p className="text-[13px] text-muted-foreground text-pretty">
           Al crear la cuenta aceptas que guardemos tu correo y tus horarios como explica el <PrivacyLink />.
