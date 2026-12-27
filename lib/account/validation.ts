@@ -1,6 +1,6 @@
 export const MIN_PASSWORD_LENGTH = 8
 /** Must match "Email OTP length" in Supabase. */
-export const CODE_LENGTH = 8
+export const CODE_LENGTH = 6
 /** bcrypt ignores everything after 72 bytes, so Supabase rejects longer passwords. */
 const MAX_PASSWORD_BYTES = 72
 

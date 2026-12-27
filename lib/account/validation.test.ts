@@ -24,8 +24,8 @@ describe("newPasswordError", () => {
 
 describe("codeError", () => {
   it("only accepts the exact number of digits", () => {
-    expect(codeError("01234567")).toBeUndefined()
-    for (const code of ["", "1234567", "123456789", "1234567a"]) expect(codeError(code)).toBeTruthy()
+    expect(codeError("012345")).toBeUndefined()
+    for (const code of ["", "12345", "1234567", "12345a"]) expect(codeError(code)).toBeTruthy()
   })
 })
 

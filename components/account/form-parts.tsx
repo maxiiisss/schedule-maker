@@ -1,7 +1,7 @@
 "use client"
 
 import { Eye, EyeOff } from "lucide-react"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { CODE_LENGTH } from "@/lib/account/validation"
@@ -98,23 +98,59 @@ export function EmailField(props: Omit<FieldProps, "id" | "label" | "autoComplet
   )
 }
 
+/**
+ * One box per digit, as XXX - XXX. The boxes only draw what a single real input over them holds, so
+ * pasting, the code suggested by the phone and screen readers work as in any other field.
+ */
 export function CodeField(props: Omit<FieldProps, "id" | "label" | "autoComplete">) {
   const field = { ...props, id: "code", label: "Código", autoComplete: "one-time-code" }
+  const setDigits = (text: string) => field.onChange(text.replace(/\D/g, "").slice(0, CODE_LENGTH))
+  const active = Math.min(field.value.length, CODE_LENGTH - 1)
+
   return (
     <FieldFrame {...field}>
-      <input
-        id={field.id}
-        name="code"
-        type="text"
-        inputMode="numeric"
-        autoComplete={field.autoComplete}
-        value={field.value}
-        // A pasted code can bring spaces with it.
-        onChange={(event) => field.onChange(event.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH))}
-        aria-invalid={Boolean(field.error)}
-        aria-describedby={describedBy(field)}
-        className={`${inputClass} font-medium tabular-nums tracking-[0.2em]`}
-      />
+      <div className="group relative">
+        <div aria-hidden className="flex items-center gap-1.5 sm:gap-2">
+          {Array.from({ length: CODE_LENGTH }, (_, index) => (
+            <Fragment key={index}>
+              {index === CODE_LENGTH / 2 ? <span className="h-0.5 w-3 shrink-0 rounded-full bg-muted-foreground" /> : null}
+              <span
+                data-active={index === active}
+                className={`grid h-14 min-w-0 flex-1 place-items-center rounded-md border bg-card text-2xl font-semibold tabular-nums transition-colors group-focus-within:data-[active=true]:border-ring group-focus-within:data-[active=true]:ring-[3px] group-focus-within:data-[active=true]:ring-ring/25 ${field.error ? "border-destructive" : "border-input"}`}
+              >
+                {field.value[index] ??
+                  (index === active ? (
+                    <span className="hidden h-6 w-0.5 rounded-full bg-foreground group-focus-within:block motion-safe:animate-pulse" />
+                  ) : null)}
+              </span>
+            </Fragment>
+          ))}
+        </div>
+        <input
+          id={field.id}
+          name="code"
+          type="text"
+          inputMode="numeric"
+          autoComplete={field.autoComplete}
+          value={field.value}
+          onChange={(event) => setDigits(event.target.value)}
+          // A pasted code replaces what was there, whichever box was pressed.
+          onPaste={(event) => {
+            event.preventDefault()
+            setDigits(event.clipboardData.getData("text"))
+          }}
+          // The caret is not visible, so it always stays after the last digit.
+          onSelect={(event) => {
+            const { value, selectionStart, selectionEnd } = event.currentTarget
+            if (selectionStart === selectionEnd && selectionEnd !== value.length) {
+              event.currentTarget.setSelectionRange(value.length, value.length)
+            }
+          }}
+          aria-invalid={Boolean(field.error)}
+          aria-describedby={describedBy(field)}
+          className="absolute inset-0 size-full cursor-text rounded-md bg-transparent text-base text-transparent caret-transparent outline-none selection:bg-transparent"
+        />
+      </div>
     </FieldFrame>
   )
 }
