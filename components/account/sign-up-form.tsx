@@ -90,7 +90,7 @@ export function SignUpForm() {
       {captcha}
       <div className="grid gap-2.5">
         <p className="text-[13px] text-muted-foreground text-pretty">
-          Al crear la cuenta aceptas que guardemos tu correo y tus horarios como explica el <PrivacyLink />.
+          Al crear la cuenta aceptas que guardemos tu correo y tus horarios como explica la <PrivacyLink />.
         </p>
         <SubmitButton busy={busy} busyLabel="Creando cuenta…">
           Crear cuenta
