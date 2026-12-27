@@ -8,6 +8,7 @@ import { resendWait, serverWait } from "@/lib/account/resend"
 import { authErrorMessage } from "@/lib/account/validation"
 import { FLASH_STORAGE_KEY } from "@/lib/schedule/storage-keys"
 import { createClient, sendDeletionCode } from "@/lib/supabase/client"
+import { PrivacyLink } from "@/components/privacy-link"
 import { CodeForm } from "./code-form"
 import { ConfirmWordField, focusFirstInvalid, FormError, Heading, linkClass, SubmitButton } from "./form-parts"
 
@@ -86,7 +87,7 @@ export function DeleteAccountForm({ email }: { email: string }) {
         <h2 className="font-medium">Antes de seguir</h2>
         <ul className="grid list-disc gap-1.5 pl-4 text-muted-foreground marker:text-muted-foreground/60">
           <li>Tienes 6 meses para arrepentirte: entra con tu correo y tu contraseña, y recuperas todo.</li>
-          <li>Si no entras en ese plazo, la cuenta y sus horarios se borran para siempre.</li>
+          <li>Si no entras en ese plazo, la cuenta y sus horarios se borran para siempre. Más en el <PrivacyLink />.</li>
           <li>Si quieres conservar un horario, ábrelo y descarga un respaldo desde Exportar.</li>
           <li>Los enlaces que compartiste siguen funcionando. Puedes desactivarlos desde Compartir.</li>
         </ul>
