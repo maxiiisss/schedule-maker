@@ -202,6 +202,9 @@ export class ScheduleSync {
       if (current?.id !== link.id) return
       if (revision !== null) {
         this.device.writeLink({ ...link, revision, base: courses })
+        this.set({
+          schedules: this.state.schedules.map((item) => (item.id === link.id ? { ...item, courses, revision } : item)),
+        })
         continue
       }
       const latest = await this.api.get(link.id)

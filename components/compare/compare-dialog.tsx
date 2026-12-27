@@ -4,7 +4,9 @@ import { CalendarPlus, Eye, EyeOff, History, Plus, X } from "lucide-react"
 import { useState } from "react"
 
 import { Modal } from "@/components/schedule/modal"
+import { countCourses } from "@/components/schedule/schedules-dialog"
 import { Button } from "@/components/ui/button"
+import type { SavedSchedule } from "@/lib/account/schedule-changes"
 import { cn } from "@/lib/utils"
 import { resolveColor } from "@/lib/schedule/colors"
 import { MAX_PEOPLE, type Person } from "@/lib/schedule/compare"
@@ -28,6 +30,9 @@ interface CompareDialogProps {
   onRestoreFromHistory: (entry: HistoryEntry) => AddLinkResult
   onForgetHistory: (sourceId: string) => void
   onClearHistory: () => void
+  /** The other schedules of the account that are not in the comparison yet. */
+  savedSchedules: SavedSchedule[]
+  onAddSaved: (schedule: SavedSchedule) => AddLinkResult
   /** Saves a copy among the schedules of the account; missing without one. */
   onSave?: (person: Person) => Promise<AddLinkResult>
 }
@@ -45,6 +50,8 @@ export function CompareDialog({
   onRestoreFromHistory,
   onForgetHistory,
   onClearHistory,
+  savedSchedules,
+  onAddSaved,
   onSave,
 }: CompareDialogProps) {
   const [link, setLink] = useState("")
@@ -69,7 +76,7 @@ export function CompareDialog({
       open={open}
       onClose={onClose}
       title="Comparar horarios"
-      description="Ve tu horario junto al de otras personas y encuentra las horas en que todos están libres."
+      description="Ve tu horario junto a otros, de más personas o tuyos, y encuentra las horas libres en común."
     >
       <div className="grid gap-5">
         <form onSubmit={submit} className="grid gap-2" noValidate>
@@ -110,7 +117,7 @@ export function CompareDialog({
           {people.length === 0 ? (
             <p className="rounded-lg border border-dashed border-input px-4 py-5 text-center text-[13px] text-muted-foreground text-pretty">
               Aún no comparas ningún horario. Pide a alguien que use <strong className="font-medium text-foreground">Compartir</strong> y
-              pega aquí su enlace.
+              pega aquí su enlace{savedSchedules.length > 0 ? ", o elige uno de tus horarios guardados" : ""}.
             </p>
           ) : (
             <ul className="grid gap-1.5">
@@ -127,6 +134,37 @@ export function CompareDialog({
             </ul>
           )}
         </section>
+
+        {savedSchedules.length > 0 ? (
+          <section aria-labelledby="compare-saved" className="grid gap-2">
+            <h3 id="compare-saved" className="text-xs font-semibold text-muted-foreground">
+              Mis horarios guardados
+            </h3>
+            <ul className="grid gap-1.5">
+              {savedSchedules.map((schedule) => (
+                <li
+                  key={schedule.id}
+                  className="flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2"
+                >
+                  <div className="min-w-0 flex-1 px-1.5">
+                    <p className="truncate text-[13px] font-medium">{schedule.name}</p>
+                    <p className="text-xs text-muted-foreground">{countCourses(schedule.courses)}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => setResult(onAddSaved(schedule))}
+                    disabled={full}
+                    aria-label={`Comparar con ${schedule.name}`}
+                    className="h-9 px-3 text-[13px]"
+                  >
+                    <Plus className="size-4" />
+                    Comparar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {past.length > 0 ? (
           <section aria-labelledby="compare-history" className="grid gap-2">
@@ -161,8 +199,8 @@ export function CompareDialog({
         ) : null}
 
         <p className="text-xs text-muted-foreground text-pretty">
-          Esta comparación se guarda solo en este dispositivo. Cada horario es una copia del momento en que
-          se compartió.
+          Esta comparación se guarda solo en este dispositivo. Los de otras personas son una copia del
+          momento en que se compartieron.
         </p>
       </div>
     </Modal>
@@ -195,6 +233,12 @@ function PersonRow({
     >
       <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />
       <div className="min-w-0 flex-1">
+        {person.scheduleId ? (
+          // Renamed from «Mis horarios», like the schedule itself.
+          <p className="flex h-7 items-center px-1.5 text-[13px] font-medium">
+            <span className="truncate">{person.name}</span>
+          </p>
+        ) : (
         <input
           key={person.name}
           defaultValue={person.name}
@@ -210,12 +254,13 @@ function PersonRow({
           }}
           className="h-7 w-full rounded border border-transparent bg-transparent px-1.5 text-[13px] font-medium text-foreground hover:border-input focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25"
         />
+        )}
         <p className="px-1.5 text-xs text-muted-foreground">
           {person.courses.length} {person.courses.length === 1 ? "ramo" : "ramos"} · {blocks}{" "}
           {blocks === 1 ? "bloque" : "bloques"}
         </p>
       </div>
-      {onSave ? (
+      {onSave && !person.scheduleId ? (
         <Button
           variant="ghost"
           size="icon"

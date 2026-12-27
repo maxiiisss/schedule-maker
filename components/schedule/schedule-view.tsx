@@ -28,9 +28,11 @@ import { useHistory } from "@/hooks/use-history"
 import { usePeople } from "@/hooks/use-people"
 import { useSchedule } from "@/hooks/use-schedule"
 import { useViewState } from "@/hooks/use-view-state"
+import type { SavedSchedule } from "@/lib/account/schedule-changes"
 import { leavePending, takePending } from "@/lib/account/pending-schedule"
 import { cn } from "@/lib/utils"
-import { bestFreeSlot, buildComparison, commonFreeSlots, MAX_PEOPLE } from "@/lib/schedule/compare"
+import { bestFreeSlot, buildComparison, commonFreeSlots, MAX_PEOPLE, OWN_LABEL } from "@/lib/schedule/compare"
+import { followSchedules } from "@/lib/schedule/people"
 import type { HistoryEntry } from "@/lib/schedule/history"
 import { DAY_BY_ID } from "@/lib/schedule/constants"
 import { getCourseGroups } from "@/lib/schedule/courses"
@@ -119,7 +121,7 @@ export function ScheduleView() {
   const mustChoose = saved?.state.status === "choose"
   const [choiceClosed, setChoiceClosed] = useState(false)
   const {
-    people,
+    people: comparedPeople,
     ready: peopleReady,
     add: addPerson,
     rename: renamePerson,
@@ -137,10 +139,10 @@ export function ScheduleView() {
   }, [])
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
-  // On phones the notice would cover the dialog that has just opened.
+  // On phones the notice would cover the dialog that has just opened. One with an action stays.
   useEffect(() => {
-    if (mustChoose || schedulesDialog) setToast(null)
-  }, [mustChoose, schedulesDialog])
+    if (mustChoose || schedulesDialog || compareOpen) setToast((current) => (current?.action ? current : null))
+  }, [mustChoose, schedulesDialog, compareOpen])
 
   const openSchedule = async (id: string) => {
     if (!saved) return
@@ -210,6 +212,21 @@ export function ScheduleView() {
     }
   }, [showToast])
 
+  const savedSchedules = saved?.state.schedules
+  useEffect(() => {
+    if (!accountReady || !savedSchedules) return
+    const next = followSchedules(comparedPeople, savedSchedules)
+    if (next !== comparedPeople) restorePeople(next)
+  }, [accountReady, savedSchedules, comparedPeople, restorePeople])
+  // The schedule on screen is never compared with itself.
+  const activeId = active?.id
+  const people = useMemo(
+    () => comparedPeople.filter((person) => !person.scheduleId || person.scheduleId !== activeId),
+    [comparedPeople, activeId],
+  )
+  // «Yo» would not tell apart two schedules of the same person.
+  const ownLabel = active && people.some((person) => person.scheduleId) ? active.name : OWN_LABEL
+
   // With people to compare, the grid shows everyone's blocks, colored by person.
   const visiblePeople = useMemo(() => people.filter((person) => person.visible), [people])
   const comparing = visiblePeople.length > 0
@@ -229,8 +246,8 @@ export function ScheduleView() {
   }, [peopleReady, viewReady, visiblePeople.length, mode, setMode, showToast])
 
   const gridCourses = useMemo(
-    () => (comparing ? buildComparison(courses, people) : courses),
-    [comparing, courses, people],
+    () => (comparing ? buildComparison(courses, people, ownLabel) : courses),
+    [comparing, courses, people, ownLabel],
   )
 
   const days = useMemo(
@@ -441,10 +458,22 @@ export function ScheduleView() {
     return { ok: true, message: `Se agregó «${added.person.name}» desde el historial.` }
   }
 
+  const compareSaved = (schedule: SavedSchedule): AddLinkResult => {
+    const added = addPerson({ name: schedule.name, courses: schedule.courses, scheduleId: schedule.id })
+    if (added.ok) return { ok: true, message: `Se agregó «${schedule.name}» a la comparación.` }
+    return {
+      ok: false,
+      message:
+        added.reason === "duplicate"
+          ? "Ya agregaste este horario."
+          : `Puedes comparar hasta ${MAX_PEOPLE} horarios a la vez. Quita uno para agregar otro.`,
+    }
+  }
+
   const handleRemovePerson = (id: string) => {
     const person = people.find((item) => item.id === id)
     if (!person) return
-    const snapshot = people
+    const snapshot = comparedPeople
     removePerson(id)
     showToast(`«${person.name}» quitado de la comparación.`, () => restorePeople(snapshot))
   }
@@ -680,6 +709,7 @@ export function ScheduleView() {
           {people.length > 0 ? (
             <CompareBar
               people={people}
+              ownLabel={ownLabel}
               showFree={showFree}
               onShowFreeChange={setShowFree}
               bestSlot={freeSlots ? bestFreeSlot(freeSlots) : null}
@@ -828,6 +858,14 @@ export function ScheduleView() {
         onRestoreFromHistory={restoreFromHistory}
         onForgetHistory={forgetHistory}
         onClearHistory={clearHistory}
+        savedSchedules={
+          active
+            ? (savedSchedules ?? []).filter(
+                ({ id }) => id !== active.id && !people.some((person) => person.scheduleId === id),
+              )
+            : []
+        }
+        onAddSaved={compareSaved}
         onSave={
           active &&
           (async (person) => {

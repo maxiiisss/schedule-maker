@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 
 import type { Person } from "@/lib/schedule/compare"
-import { readPeople, withPerson, writePeople, type AddPersonResult } from "@/lib/schedule/people"
-import type { Course } from "@/lib/schedule/types"
+import { readPeople, withPerson, writePeople, type AddPersonResult, type PersonInput } from "@/lib/schedule/people"
 
 /**
  * Other people's schedules kept on this device, to compare with the user's own.
@@ -25,7 +24,7 @@ export function usePeople() {
   }, [])
 
   const add = useCallback(
-    (input: { name: string; courses: Course[]; sourceId?: string }): AddPersonResult => {
+    (input: PersonInput): AddPersonResult => {
       // Read storage again: another tab or page may have added someone meanwhile.
       const result = withPerson(readPeople(), input)
       if (result.ok) commit(result.people)

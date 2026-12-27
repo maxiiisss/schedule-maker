@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils"
 import { resolveColor } from "@/lib/schedule/colors"
 import {
   formatMinutes,
-  OWN_LABEL,
   PERSON_COLOR_IDS,
   type FreeSlot,
   type Person,
@@ -21,6 +20,8 @@ const PRIMARY =
 
 interface CompareBarProps {
   people: Person[]
+  /** How the schedule on screen is called in the comparison. */
+  ownLabel: string
   showFree: boolean
   onShowFreeChange: (value: boolean) => void
   /** Longest gap when everyone is free, if any. */
@@ -40,6 +41,7 @@ interface CompareBarProps {
  */
 export function CompareBar({
   people,
+  ownLabel,
   showFree,
   onShowFreeChange,
   bestSlot,
@@ -82,7 +84,7 @@ export function CompareBar({
     >
       <p className="text-[13px] text-muted-foreground">
         <span className="font-semibold text-foreground">Comparando</span> tu horario con{" "}
-        <span className="font-medium text-foreground">{names}</span>. Cada color es una persona, no un ramo.
+        <span className="font-medium text-foreground">{names}</span>. Cada color es un horario, no un ramo.
       </p>
 
       <ul aria-label="Horarios en la grilla" className="flex flex-wrap items-center gap-2">
@@ -93,7 +95,7 @@ export function CompareBar({
               className="size-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: resolveColor(PERSON_COLOR_IDS[0]).hex }}
             />
-            {OWN_LABEL}
+            {ownLabel}
             <span className="sr-only"> (tu horario, siempre visible)</span>
           </span>
         </li>

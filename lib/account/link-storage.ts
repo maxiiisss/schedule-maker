@@ -1,3 +1,4 @@
+import { readPeople, writePeople } from "@/lib/schedule/people"
 import { ACCOUNT_LINK_STORAGE_KEY, SCHEDULE_STORAGE_KEY } from "@/lib/schedule/storage-keys"
 import { readableCourses } from "@/lib/schedule/stored"
 import type { Course } from "@/lib/schedule/types"
@@ -38,4 +39,6 @@ export function forgetAccountSchedule() {
   if (!readLink()) return
   window.localStorage.removeItem(SCHEDULE_STORAGE_KEY)
   window.localStorage.removeItem(ACCOUNT_LINK_STORAGE_KEY)
+  // The saved schedules that were being compared belong to the account too.
+  writePeople(readPeople().filter((person) => !person.scheduleId))
 }
