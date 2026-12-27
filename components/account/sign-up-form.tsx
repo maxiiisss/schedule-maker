@@ -15,7 +15,7 @@ export function SignUpForm() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
-  const [keep, setKeep] = useState(true)
+  const [keep, setKeep] = useState(false)
   const [busy, setBusy] = useState(false)
   /** Set once a code is on its way: seconds before another one can be asked for. */
   const [wait, setWait] = useState<number>()
