@@ -25,12 +25,14 @@ interface PopoverMenuProps {
   className?: string
   /** On phones the panel opens upwards (for a trigger in a bottom bar); from tablet width it opens below as usual. */
   openUpOnPhone?: boolean
+  /** Edge of the trigger the panel lines up with. */
+  align?: "left" | "right"
 }
 
 const CloseContext = createContext<() => void>(() => {})
 
 /**
- * Small dropdown anchored under its trigger (to the right edge).
+ * Small dropdown anchored under its trigger.
  *
  * Closes on outside tap, Escape, Tab and after choosing an item. Arrow keys
  * move between items. The panel never grows taller than the screen or wider
@@ -44,6 +46,7 @@ export function PopoverMenu({
   children,
   className,
   openUpOnPhone = false,
+  align = "right",
 }: PopoverMenuProps) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -51,8 +54,14 @@ export function PopoverMenu({
 
   // After closing, the panel stays mounted just long enough to play its exit animation.
   const [exiting, setExiting] = useState(false)
+  const wasOpen = useRef(false)
   useEffect(() => {
-    if (open) return
+    if (open) {
+      wasOpen.current = true
+      return
+    }
+    // Nothing to animate on the first render of a closed menu.
+    if (!wasOpen.current) return
     setExiting(true)
     const timer = window.setTimeout(() => setExiting(false), 130)
     return () => window.clearTimeout(timer)
@@ -127,7 +136,8 @@ export function PopoverMenu({
             data-up={openUpOnPhone ? "" : undefined}
             aria-hidden={open ? undefined : true}
             className={cn(
-              "menu-panel absolute right-0 z-50 max-h-[min(70svh,24rem)] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-input bg-popover p-1 shadow-[0_16px_40px_rgb(0_0_0/0.55)]",
+              "menu-panel absolute z-50 max-h-[min(70svh,24rem)] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-xl border border-input bg-popover p-1 shadow-[0_16px_40px_rgb(0_0_0/0.55)]",
+              align === "left" ? "left-0 origin-top-left!" : "right-0",
               openUpOnPhone ? "bottom-full mb-1 roomy:bottom-auto roomy:top-full roomy:mb-0 roomy:mt-1" : "top-full mt-1",
             )}
           >
@@ -214,4 +224,9 @@ export function MenuChoice({ label, checked, onSelect, kind, disabled }: MenuCho
 
 export function MenuSeparator() {
   return <div role="separator" className="-mx-1 my-1 border-t border-border" />
+}
+
+/** A line of information that cannot be chosen. */
+export function MenuNote({ children }: { children: React.ReactNode }) {
+  return <p className="px-3 py-2 text-[13px] text-muted-foreground text-pretty">{children}</p>
 }

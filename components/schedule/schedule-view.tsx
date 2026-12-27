@@ -10,28 +10,38 @@ import {
   Share2,
   Trash2,
   Upload,
+  UserRound,
   Users,
 } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { CompareBar } from "@/components/compare/compare-bar"
 import { CompareDialog, type AddLinkResult } from "@/components/compare/compare-dialog"
 import { SharePanel } from "@/components/share/share-panel"
 import { Button } from "@/components/ui/button"
+import { useAccount } from "@/hooks/use-account"
+import { useAccountSchedules, withCurrent } from "@/hooks/use-account-schedules"
 import { useNow } from "@/hooks/use-now"
 import { useHistory } from "@/hooks/use-history"
 import { usePeople } from "@/hooks/use-people"
 import { useSchedule } from "@/hooks/use-schedule"
 import { useViewState } from "@/hooks/use-view-state"
+import type { SavedSchedule } from "@/lib/account/schedule-changes"
+import { leavePending, takePending } from "@/lib/account/pending-schedule"
 import { cn } from "@/lib/utils"
-import { bestFreeSlot, buildComparison, commonFreeSlots, MAX_PEOPLE } from "@/lib/schedule/compare"
+import { bestFreeSlot, buildComparison, commonFreeSlots, MAX_PEOPLE, OWN_LABEL } from "@/lib/schedule/compare"
+import { followSchedules } from "@/lib/schedule/people"
 import type { HistoryEntry } from "@/lib/schedule/history"
 import { DAY_BY_ID } from "@/lib/schedule/constants"
 import { getCourseGroups } from "@/lib/schedule/courses"
 import { dayIdFromDate, hasWeekendCourses, weekViewDays } from "@/lib/schedule/days"
+import { MAX_BACKUP_FILE_BYTES, parseBackup } from "@/lib/schedule/backup"
 import { FLASH_STORAGE_KEY } from "@/lib/schedule/storage-keys"
 import type { Course, CourseDraft, DayId } from "@/lib/schedule/types"
 import { fetchShared, parseShareId } from "@/lib/share/client"
+import { ACCOUNTS_ENABLED } from "@/lib/supabase/config"
 import { CourseDialog } from "./course-dialog"
 import { DayTabs } from "./day-tabs"
 import { Modal } from "./modal"
@@ -40,6 +50,8 @@ import { MenuChoice, MenuItem, MenuSeparator, PopoverMenu } from "./popover-menu
 import { ScheduleGrid, type NowMarker } from "./schedule-grid"
 import { SwipeDays } from "./swipe-days"
 import { CourseChips, Logo, ScheduleSidebar } from "./schedule-sidebar"
+import { ScheduleSwitcher, SignedOutSwitcher } from "./schedule-switcher"
+import { ChooseScheduleDialog, ManageSchedulesDialog, NewScheduleDialog, PROBLEM } from "./schedules-dialog"
 import { Segmented } from "./segmented"
 import { SkipLink } from "./skip-link"
 import { Toast } from "./toast"
@@ -49,6 +61,11 @@ interface DialogState {
   mode: "create" | "edit"
   editingId: string | null
   session: number
+}
+
+interface ToastAction {
+  label: string
+  run: () => void
 }
 
 /** Celeste outline for the actions that involve other people, so they stand apart from Exportar. */
@@ -78,7 +95,7 @@ export function ScheduleView() {
   const [showFree, setShowFree] = useState(true)
   const [saveMessage, setSaveMessage] = useState<string | null>(null)
   const [focusKey, setFocusKey] = useState<string | null>(null)
-  const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null)
+  const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
   const gridRef = useRef<HTMLDivElement>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
@@ -93,22 +110,96 @@ export function ScheduleView() {
     ready: viewReady,
   } = useViewState()
   const nowDate = useNow()
+  const router = useRouter()
+  const accountEmail = useAccount()
+  const account = ACCOUNTS_ENABLED
+    ? accountEmail
+      ? { label: "Mi cuenta", href: "/account" }
+      : { label: "Entrar", href: "/login" }
+    : null
+  const saved = useAccountSchedules(ready && Boolean(accountEmail), courses, restoreCourses)
+  const [schedulesDialog, setSchedulesDialog] = useState<"new" | "manage" | null>(null)
+  const mustChoose = saved?.state.status === "choose"
+  const [choiceClosed, setChoiceClosed] = useState(false)
   const {
-    people,
+    people: comparedPeople,
+    ready: peopleReady,
     add: addPerson,
     rename: renamePerson,
     toggle: togglePerson,
+    setAllVisible,
     remove: removePerson,
     restore: restorePeople,
   } = usePeople()
   const { history, forget: forgetHistory, clear: clearHistory } = useHistory()
 
-  const showToast = useCallback((message: string, undo?: () => void) => {
+  const showToast = useCallback((message: string, undo?: () => void, label = "Deshacer") => {
     window.clearTimeout(toastTimer.current)
-    setToast({ message, undo })
+    setToast({ message, action: undo && { label, run: undo } })
     toastTimer.current = window.setTimeout(() => setToast(null), undo ? 6000 : 2600)
   }, [])
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+
+  // On phones the notice would cover the dialog that has just opened. One with an action stays.
+  useEffect(() => {
+    if (mustChoose || schedulesDialog || compareOpen) setToast((current) => (current?.action ? current : null))
+  }, [mustChoose, schedulesDialog, compareOpen])
+
+  const openSchedule = async (id: string) => {
+    if (!saved) return
+    const name = saved.state.schedules.find((schedule) => schedule.id === id)?.name
+    const result = await saved.sync.select(id)
+    setFocusKey(null)
+    // The notice also replaces any pending «Deshacer», which belonged to the other schedule.
+    showToast(result === "ok" ? `Estás viendo «${name}».` : "No se pudo cambiar de horario. Revisa tu conexión.")
+  }
+  /** Saves a copy of someone's schedule among the ones of the account. */
+  const saveCopy = async (name: string, copied: Course[]) => {
+    if (!saved) return null
+    const { result, id } = await saved.sync.add(name, copied)
+    return { result, id }
+  }
+
+  // Someone chose to save a shared schedule before getting here, perhaps before signing in.
+  const accountReady = saved?.state.status === "saved"
+  useEffect(() => {
+    if (!accountReady) return
+    const pending = takePending()
+    if (!pending) return
+    void saveCopy(pending.name, pending.courses).then((done) => {
+      if (done?.result === "ok" && done.id) {
+        const id = done.id
+        showToast(`«${pending.name}» quedó en tus horarios.`, () => void openSchedule(id), "Ver")
+      } else if (done?.result === "limit") {
+        showToast(PROBLEM.limit)
+      } else {
+        leavePending(pending)
+        showToast(`No se pudo guardar «${pending.name}». Se intentará de nuevo.`)
+      }
+    })
+    // Only when the account becomes ready: the functions change on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountReady])
+
+  const active = saved?.state.schedules.find((schedule) => schedule.id === saved.state.activeId)
+  const switcher = saved && active ? (
+    <ScheduleSwitcher
+      state={saved.state}
+      onSelect={(id) => void openSchedule(id)}
+      onNew={() => setSchedulesDialog("new")}
+      onManage={() => setSchedulesDialog("manage")}
+    />
+  ) : mustChoose ? (
+    <button
+      type="button"
+      onClick={() => setChoiceClosed(false)}
+      className="flex h-11 max-w-full items-center rounded-md text-[15px] font-semibold tracking-tight text-sky focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring roomy:h-6"
+    >
+      <span className="truncate">Elegir horario</span>
+    </button>
+  ) : ACCOUNTS_ENABLED && accountEmail === null ? (
+    <SignedOutSwitcher onSignIn={() => router.push("/login")} onSignUp={() => router.push("/signup")} />
+  ) : null
 
   // An import from a shared page leaves a one-shot message for this page.
   useEffect(() => {
@@ -122,12 +213,42 @@ export function ScheduleView() {
     }
   }, [showToast])
 
+  const savedSchedules = saved?.state.schedules
+  useEffect(() => {
+    if (!accountReady || !savedSchedules) return
+    const next = followSchedules(comparedPeople, savedSchedules)
+    if (next !== comparedPeople) restorePeople(next)
+  }, [accountReady, savedSchedules, comparedPeople, restorePeople])
+  // The schedule on screen is never compared with itself.
+  const activeId = active?.id
+  const people = useMemo(
+    () => comparedPeople.filter((person) => !person.scheduleId || person.scheduleId !== activeId),
+    [comparedPeople, activeId],
+  )
+  // «Yo» would not tell apart two schedules of the same person.
+  const ownLabel = active && people.some((person) => person.scheduleId) ? active.name : OWN_LABEL
+
   // With people to compare, the grid shows everyone's blocks, colored by person.
   const visiblePeople = useMemo(() => people.filter((person) => person.visible), [people])
   const comparing = visiblePeople.length > 0
+  // Three or more schedules side by side leave each block about 55 px wide in the week view,
+  // too narrow to read. Going from fewer to that many switches to the day view, once; the
+  // person can undo it or pick Semana again. Loading a page that already compares does nothing.
+  const previousVisible = useRef<number | null>(null)
+  useEffect(() => {
+    if (!peopleReady || !viewReady) return
+    const count = visiblePeople.length
+    const before = previousVisible.current
+    previousVisible.current = count
+    if (before !== null && before < 2 && count >= 2 && mode === "week") {
+      setMode("day")
+      showToast("Vista Día: con varios horarios se lee mejor.", () => setMode("week"))
+    }
+  }, [peopleReady, viewReady, visiblePeople.length, mode, setMode, showToast])
+
   const gridCourses = useMemo(
-    () => (comparing ? buildComparison(courses, people) : courses),
-    [comparing, courses, people],
+    () => (comparing ? buildComparison(courses, people, ownLabel) : courses),
+    [comparing, courses, people, ownLabel],
   )
 
   const days = useMemo(
@@ -280,12 +401,12 @@ export function ScheduleView() {
     if (!file) return
 
     try {
-      const parsed: unknown = JSON.parse(await file.text())
-      if (!Array.isArray(parsed) || !parsed.every(isCourse)) throw new Error("invalid")
-      restoreCourses(parsed)
+      const restored = file.size <= MAX_BACKUP_FILE_BYTES ? parseBackup(await file.text()) : null
+      if (!restored) return setSaveMessage("El archivo no contiene un horario válido.")
+      restoreCourses(restored)
       setSaveMessage("Horario restaurado correctamente.")
     } catch {
-      setSaveMessage("El archivo no contiene un horario válido.")
+      setSaveMessage("No se pudo leer el archivo.")
     }
   }
 
@@ -338,10 +459,45 @@ export function ScheduleView() {
     return { ok: true, message: `Se agregó «${added.person.name}» desde el historial.` }
   }
 
+  const mine = useMemo(
+    () =>
+      active && saved
+        ? withCurrent(saved.state, courses).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        : [],
+    [active, saved, courses],
+  )
+
+  const chooseMine = async (schedule: SavedSchedule, compared: boolean): Promise<AddLinkResult | null> => {
+    const entry = comparedPeople.find((person) => person.scheduleId === schedule.id)
+    if (compared) {
+      if (entry) {
+        if (!entry.visible) togglePerson(entry.id)
+        return null
+      }
+      const added = addPerson({ name: schedule.name, courses: schedule.courses, scheduleId: schedule.id })
+      return added.ok
+        ? null
+        : { ok: false, message: `Puedes comparar hasta ${MAX_PEOPLE} horarios a la vez. Quita uno para agregar otro.` }
+    }
+    if (schedule.id !== activeId) {
+      if (entry) removePerson(entry.id)
+      return null
+    }
+    // Leaving out the one on screen opens another of the chosen ones in its place.
+    const next = mine.find(({ id }) => people.some((person) => person.scheduleId === id && person.visible))
+    if (!next || !saved) return null
+    if ((await saved.sync.select(next.id)) !== "ok") return { ok: false, message: PROBLEM.offline }
+    setFocusKey(null)
+    // A pending «Deshacer» belonged to the other schedule.
+    setToast(null)
+    restorePeople(comparedPeople.filter(({ scheduleId }) => scheduleId !== schedule.id && scheduleId !== next.id))
+    return null
+  }
+
   const handleRemovePerson = (id: string) => {
     const person = people.find((item) => item.id === id)
     if (!person) return
-    const snapshot = people
+    const snapshot = comparedPeople
     removePerson(id)
     showToast(`«${person.name}» quitado de la comparación.`, () => restorePeople(snapshot))
   }
@@ -361,10 +517,10 @@ export function ScheduleView() {
         <div className="sticky top-0 z-30 flex h-11 items-center justify-between border-b border-border bg-sidebar/80 pl-3 pr-1 backdrop-blur-xl backdrop-saturate-150 roomy:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <Logo className="size-7" />
-            <span className="truncate text-[15px] font-semibold tracking-tight">Sin Topes</span>
+            {switcher ?? <span className="truncate text-[15px] font-semibold tracking-tight">Sin Topes</span>}
           </div>
 
-          <div className="flex items-center">
+          <div className="flex shrink-0 items-center">
             <PopoverMenu
               open={phoneMenu === "view"}
               onOpenChange={(open) => setPhoneMenu(open ? "view" : null)}
@@ -436,6 +592,9 @@ export function ScheduleView() {
                   setSaveOpen(true)
                 }}
               />
+              {account ? (
+                <MenuItem icon={UserRound} label={account.label} onSelect={() => router.push(account.href)} />
+              ) : null}
               {courses.length > 0 ? (
                 <>
                   <MenuSeparator />
@@ -447,14 +606,16 @@ export function ScheduleView() {
         </div>
 
         <header className="sticky top-0 z-30 hidden border-b border-border bg-sidebar/80 px-3 py-3 backdrop-blur-xl backdrop-saturate-150 roomy:block roomy:px-5">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5 xl:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5 2xl:flex-nowrap">
             <div className="order-1 flex min-w-0 flex-1 items-center gap-2.5">
               <Logo className="lg:hidden" />
               <div className="hidden min-w-0 min-[480px]:block">
-                <p className="truncate text-[15px] font-semibold leading-tight tracking-tight">
-                  <span className="lg:hidden">Sin Topes</span>
-                  <span className="hidden lg:inline">Mi horario</span>
-                </p>
+                {switcher ?? (
+                  <p className="truncate text-[15px] font-semibold leading-tight tracking-tight">
+                    <span className="lg:hidden">Sin Topes</span>
+                    <span className="hidden lg:inline">Mi horario</span>
+                  </p>
+                )}
                 <p className="truncate text-xs text-muted-foreground">
                   {courseGroups.length === 0
                     ? "Organiza tus ramos en una semana."
@@ -463,7 +624,7 @@ export function ScheduleView() {
               </div>
             </div>
 
-            <div className="order-3 flex w-full flex-wrap items-center gap-2 xl:order-2 xl:w-auto">
+            <div className="order-3 flex w-full flex-wrap items-center gap-2 2xl:order-2 2xl:w-auto">
               <Segmented
                 label="Vista"
                 value={mode}
@@ -487,17 +648,18 @@ export function ScheduleView() {
             </div>
 
             {/* Actions in tiers: quiet (clear), neutral (save), celeste (compare/share), solid (add). */}
-            <div className="order-2 flex items-center gap-1.5 xl:order-3">
+            <div className="order-2 flex items-center gap-1.5 2xl:order-3">
               {courses.length > 0 ? (
                 <Button
                   variant="ghost"
                   onClick={handleClear}
                   aria-label="Limpiar horario"
                   title="Limpiar"
-                  className="h-9 px-2.5 hover:text-destructive sm:px-3"
+                  className="h-9 px-2.5 hover:text-destructive"
                 >
                   <Trash2 className="size-4" />
-                  <span className="hidden sm:inline">Limpiar</span>
+                  {/* Only where there is room: the space goes to the name of the schedule. */}
+                  <span className="hidden xl:inline">Limpiar</span>
                 </Button>
               ) : null}
               <Button
@@ -511,7 +673,7 @@ export function ScheduleView() {
                 className="h-9 px-2.5 sm:px-3"
               >
                 <Save className="size-4" />
-                <span className="hidden sm:inline">Exportar</span>
+                <span className="hidden lg:inline">Exportar</span>
               </Button>
 
               <span aria-hidden className="mx-0.5 h-5 w-px bg-border" />
@@ -550,6 +712,17 @@ export function ScheduleView() {
                 <span className="sm:hidden">Agregar</span>
                 <span className="hidden sm:inline">Agregar ramo</span>
               </Button>
+              {account ? (
+                <Link
+                  href={account.href}
+                  aria-label={account.label}
+                  title={account.label}
+                  className="flex h-9 min-w-9 items-center justify-center gap-2 rounded-md border border-input bg-secondary text-sm font-medium transition-[background-color,scale] duration-150 active:scale-[0.96] hover:bg-[#3a3a42] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <UserRound className={cn("size-4", !accountEmail && "lg:hidden")} aria-hidden />
+                  {accountEmail ? null : <span className="hidden px-3 lg:inline">Entrar</span>}
+                </Link>
+              ) : null}
             </div>
           </div>
         </header>
@@ -560,9 +733,16 @@ export function ScheduleView() {
           {people.length > 0 ? (
             <CompareBar
               people={people}
+              ownLabel={ownLabel}
               showFree={showFree}
               onShowFreeChange={setShowFree}
               bestSlot={freeSlots ? bestFreeSlot(freeSlots) : null}
+              onTogglePerson={togglePerson}
+              onHideAll={() => {
+                setAllVisible(false)
+                showToast("Viendo solo tu horario.", () => setAllVisible(true))
+              }}
+              onShowAll={() => setAllVisible(true)}
               onManage={() => setCompareOpen(true)}
             />
           ) : null}
@@ -649,7 +829,9 @@ export function ScheduleView() {
             Restaurar desde un respaldo
           </Button>
           <p className="mt-2 text-[13px] text-muted-foreground text-pretty">
-            El horario se guarda automáticamente en este navegador y se recuperará al volver a abrir la página.
+            {saved?.state.activeId
+              ? "El horario se guarda automáticamente en tu cuenta y en este navegador."
+              : "El horario se guarda automáticamente en este navegador y se recuperará al volver a abrir la página."}
           </p>
           {saveMessage ? (
             <p role="status" className="text-[13px] font-medium text-sky">
@@ -658,6 +840,35 @@ export function ScheduleView() {
           ) : null}
         </div>
       </Modal>
+
+      {saved ? (
+        <>
+          <NewScheduleDialog
+            open={schedulesDialog === "new"}
+            onClose={() => setSchedulesDialog(null)}
+            sync={saved.sync}
+            onCreated={(name) => {
+              setFocusKey(null)
+              showToast(`Horario «${name}» creado.`)
+            }}
+          />
+          <ManageSchedulesDialog
+            open={schedulesDialog === "manage"}
+            onClose={() => setSchedulesDialog(null)}
+            sync={saved.sync}
+            schedules={withCurrent(saved.state, courses)}
+            activeId={saved.state.activeId}
+          />
+          <ChooseScheduleDialog
+            open={mustChoose && !choiceClosed}
+            onClose={() => setChoiceClosed(true)}
+            sync={saved.sync}
+            schedules={saved.state.schedules}
+            courses={courses}
+            onChosen={showToast}
+          />
+        </>
+      ) : null}
 
       <CompareDialog
         open={compareOpen}
@@ -671,6 +882,18 @@ export function ScheduleView() {
         onRestoreFromHistory={restoreFromHistory}
         onForgetHistory={forgetHistory}
         onClearHistory={clearHistory}
+        mine={mine}
+        activeId={activeId}
+        onChooseMine={chooseMine}
+        onSave={
+          active &&
+          (async (person) => {
+            const done = await saveCopy(person.name, person.courses)
+            return done?.result === "ok"
+              ? { ok: true, message: `«${person.name}» quedó en tus horarios. Ábrelo desde el nombre del horario, arriba.` }
+              : { ok: false, message: PROBLEM[done?.result === "limit" ? "limit" : "offline"] }
+          })
+        }
       />
 
       <Modal
@@ -679,7 +902,7 @@ export function ScheduleView() {
         title="Compartir horario"
         description="Crea un enlace para enviar tu horario por WhatsApp u otra app."
       >
-        <SharePanel courses={courses} />
+        <SharePanel courses={courses} schedule={active} />
       </Modal>
 
       <button
@@ -694,29 +917,16 @@ export function ScheduleView() {
 
       <Toast
         message={toast?.message ?? null}
-        actionLabel={toast?.undo ? "Deshacer" : undefined}
+        actionLabel={toast?.action?.label}
         onAction={() => {
-          toast?.undo?.()
+          const action = toast?.action
           window.clearTimeout(toastTimer.current)
           setToast(null)
+          // Last: it can show a notice of its own.
+          action?.run()
         }}
       />
     </div>
-  )
-}
-
-function isCourse(value: unknown): value is Course {
-  if (!value || typeof value !== "object") return false
-  const course = value as Partial<Course>
-  return (
-    typeof course.id === "string" &&
-    typeof course.title === "string" &&
-    typeof course.room === "string" &&
-    typeof course.start === "string" &&
-    typeof course.end === "string" &&
-    typeof course.colorId === "string" &&
-    Array.isArray(course.days) &&
-    course.days.every((day) => typeof day === "string")
   )
 }
 

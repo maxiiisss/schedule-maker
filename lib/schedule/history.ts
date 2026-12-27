@@ -1,4 +1,5 @@
 import type { Person } from "./compare"
+import { readableCourses } from "./stored"
 import type { Course } from "./types"
 
 const STORAGE_KEY = "schedule:history:v1"
@@ -63,7 +64,10 @@ export function readHistory(): HistoryEntry[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     const parsed = raw ? (JSON.parse(raw) as unknown) : []
-    return Array.isArray(parsed) ? parsed.filter(isEntry) : []
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter(isEntry)
+      .map((entry) => ({ ...entry, courses: readableCourses(entry.courses) }))
   } catch {
     return []
   }

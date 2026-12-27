@@ -9,6 +9,7 @@ import type { CourseGroup } from "@/lib/schedule/courses"
 import { normalizeTimeInput } from "@/lib/schedule/time"
 import type { CourseDraft, DayId, ValidationError } from "@/lib/schedule/types"
 import { errorFor } from "@/lib/schedule/validation"
+import { MAX_TEXT_LENGTH } from "@/lib/share/schema"
 import { ColorPicker } from "./color-picker"
 import { DaySelector } from "./day-selector"
 import { CoursePicker, SlotSummary } from "./course-picker"
@@ -198,6 +199,7 @@ export function CourseForm({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            maxLength={MAX_TEXT_LENGTH}
             placeholder="Ej. Cálculo Diferencial"
             aria-invalid={Boolean(errorFor(errors, "title"))}
             className={fieldClass}
@@ -275,6 +277,7 @@ export function CourseForm({
               type="text"
               value={slot.room}
               onChange={(e) => setSlot(index, { room: e.target.value })}
+              maxLength={MAX_TEXT_LENGTH}
               placeholder="Ej. Sala 204 / Lab. B"
               className={fieldClass}
             />

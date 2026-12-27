@@ -3,7 +3,7 @@ import type { Course, CourseColor } from "./types"
 
 /** Resolve a color by id, falling back to the first palette entry. */
 export function resolveColor(colorId: string): CourseColor {
-  return COLOR_BY_ID[colorId] ?? COURSE_COLORS[0]
+  return Object.hasOwn(COLOR_BY_ID, colorId) ? COLOR_BY_ID[colorId] : COURSE_COLORS[0]
 }
 
 /**

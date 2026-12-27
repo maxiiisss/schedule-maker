@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { pickNextColor } from "@/lib/schedule/colors"
 import { DAYS, DEFAULT_DAY_IDS } from "@/lib/schedule/constants"
 import { SCHEDULE_STORAGE_KEY } from "@/lib/schedule/storage-keys"
+import { readableCourses } from "@/lib/schedule/stored"
 import type { Course, CourseDraft, Day, ValidationError } from "@/lib/schedule/types"
 import { validateCourseDraft, validateCourseDrafts } from "@/lib/schedule/validation"
 
@@ -35,12 +36,24 @@ export function useSchedule(initial: Course[] = []) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(SCHEDULE_STORAGE_KEY)
-      const parsed = raw ? (JSON.parse(raw) as Course[]) : null
-      if (Array.isArray(parsed)) setCourses(parsed)
+      const parsed = raw ? (JSON.parse(raw) as unknown) : null
+      if (Array.isArray(parsed)) setCourses(readableCourses(parsed))
     } catch {
       // ignore unreadable storage and keep the initial schedule
     }
     setHydrated(true)
+
+    // Another tab changed the schedule. Without this, the next edit here would undo it.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== SCHEDULE_STORAGE_KEY) return
+      try {
+        setCourses(readableCourses(JSON.parse(event.newValue ?? "[]")))
+      } catch {
+        // unreadable: keep what is on screen
+      }
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
   }, [])
 
   /** Adds one block per draft (one per time slot). Nothing is added unless every draft is valid. */

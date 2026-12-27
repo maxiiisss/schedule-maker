@@ -1,4 +1,3 @@
-import { rangesOverlap } from "./collisions"
 import { timeToMinutes } from "./time"
 
 /** Minimal shape needed to compute horizontal layout within a day column. */
@@ -20,7 +19,7 @@ export interface BlockLayout {
  * Assign side-by-side columns to blocks that overlap in time on the same day.
  *
  * Pure domain logic: the grid component only applies these values as CSS.
- * Algorithm: greedy column packing + transitive overlap groups for width.
+ * Algorithm: greedy column packing, one group of overlapping blocks at a time.
  */
 export function layoutOverlappingBlocks(
   blocks: TimedBlock[],
@@ -34,58 +33,30 @@ export function layoutOverlappingBlocks(
       timeToMinutes(b.end) - timeToMinutes(a.end),
   )
 
-  const columnEndTimes: number[] = []
-  const columnById = new Map<string, number>()
+  // Blocks of the group being filled: each one overlaps, directly or through others, with the rest.
+  let group: string[] = []
+  let groupEnd = Number.NEGATIVE_INFINITY
+  let columnEndTimes: number[] = []
+  const closeGroup = () => {
+    for (const id of group) result.set(id, { column: result.get(id)?.column ?? 0, totalColumns: columnEndTimes.length })
+    group = []
+    columnEndTimes = []
+  }
 
   for (const block of sorted) {
-    const startMin = timeToMinutes(block.start)
-    const freeColumn = columnEndTimes.findIndex((end) => end <= startMin)
+    const start = timeToMinutes(block.start)
+    const end = timeToMinutes(block.end)
+    // Sorted by start, so nothing later can touch a group that has already ended.
+    if (start >= groupEnd) closeGroup()
+
+    const freeColumn = columnEndTimes.findIndex((columnEnd) => columnEnd <= start)
     const column = freeColumn === -1 ? columnEndTimes.length : freeColumn
-
-    if (freeColumn === -1) {
-      columnEndTimes.push(timeToMinutes(block.end))
-    } else {
-      columnEndTimes[column] = timeToMinutes(block.end)
-    }
-
-    columnById.set(block.id, column)
+    columnEndTimes[column] = end
+    groupEnd = group.length === 0 ? end : Math.max(groupEnd, end)
+    group.push(block.id)
+    result.set(block.id, { column, totalColumns: 1 })
   }
-
-  for (const block of blocks) {
-    const group = getOverlapGroup(block.id, blocks)
-    const columnsInGroup = [...group].map((id) => columnById.get(id) ?? 0)
-    result.set(block.id, {
-      column: columnById.get(block.id) ?? 0,
-      totalColumns: Math.max(...columnsInGroup) + 1,
-    })
-  }
+  closeGroup()
 
   return result
-}
-
-/** Collect every block that overlaps transitively with the given one. */
-function getOverlapGroup(blockId: string, blocks: TimedBlock[]): Set<string> {
-  const byId = new Map(blocks.map((block) => [block.id, block]))
-  const visited = new Set<string>()
-  const stack = [blockId]
-
-  while (stack.length > 0) {
-    const id = stack.pop()
-    if (!id || visited.has(id)) continue
-    visited.add(id)
-
-    const current = byId.get(id)
-    if (!current) continue
-
-    for (const other of blocks) {
-      if (
-        !visited.has(other.id) &&
-        rangesOverlap(current.start, current.end, other.start, other.end)
-      ) {
-        stack.push(other.id)
-      }
-    }
-  }
-
-  return visited
 }

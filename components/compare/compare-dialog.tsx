@@ -1,10 +1,12 @@
 "use client"
 
-import { Eye, EyeOff, History, Plus, X } from "lucide-react"
+import { CalendarPlus, Check, Eye, EyeOff, History, Plus, X } from "lucide-react"
 import { useState } from "react"
 
 import { Modal } from "@/components/schedule/modal"
+import { countCourses } from "@/components/schedule/schedules-dialog"
 import { Button } from "@/components/ui/button"
+import type { SavedSchedule } from "@/lib/account/schedule-changes"
 import { cn } from "@/lib/utils"
 import { resolveColor } from "@/lib/schedule/colors"
 import { MAX_PEOPLE, type Person } from "@/lib/schedule/compare"
@@ -28,6 +30,14 @@ interface CompareDialogProps {
   onRestoreFromHistory: (entry: HistoryEntry) => AddLinkResult
   onForgetHistory: (sourceId: string) => void
   onClearHistory: () => void
+  /** The schedules of the account, to choose which ones are compared. */
+  mine: SavedSchedule[]
+  /** The one on screen. */
+  activeId?: string
+  /** Ticks or unticks one of them. Returns a message only when it could not be done. */
+  onChooseMine: (schedule: SavedSchedule, compared: boolean) => Promise<AddLinkResult | null>
+  /** Saves a copy among the schedules of the account; missing without one. */
+  onSave?: (person: Person) => Promise<AddLinkResult>
 }
 
 /** Add, show/hide, rename and remove the schedules being compared. */
@@ -43,12 +53,21 @@ export function CompareDialog({
   onRestoreFromHistory,
   onForgetHistory,
   onClearHistory,
+  mine,
+  activeId,
+  onChooseMine,
+  onSave,
 }: CompareDialogProps) {
   const [link, setLink] = useState("")
   const [busy, setBusy] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const [result, setResult] = useState<AddLinkResult | null>(null)
   const full = people.length >= MAX_PEOPLE
   const past = pastEntries(history, people)
+  const others = people.filter((person) => !person.scheduleId)
+  const chosen = new Set(people.filter((person) => person.visible).map((person) => person.scheduleId))
+  // One of the person's own schedules always stays, since that is the one they edit.
+  const onlyActive = !mine.some((schedule) => schedule.id !== activeId && chosen.has(schedule.id))
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -66,9 +85,65 @@ export function CompareDialog({
       open={open}
       onClose={onClose}
       title="Comparar horarios"
-      description="Ve tu horario junto al de otras personas y encuentra las horas en que todos están libres."
+      description="Ve tu horario junto a otros, de más personas o tuyos, y encuentra las horas libres en común."
     >
       <div className="grid gap-5">
+        {mine.length > 1 ? (
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-xs font-semibold text-muted-foreground">
+              Elige cuáles de tus horarios comparar
+            </legend>
+            {mine.map((schedule) => {
+              const active = schedule.id === activeId
+              const compared = active || chosen.has(schedule.id)
+              const added = people.some((person) => person.scheduleId === schedule.id)
+              return (
+                <label
+                  key={schedule.id}
+                  className={cn(
+                    "flex min-h-13 cursor-pointer items-center gap-3 rounded-lg border bg-background px-3.5 py-2 transition-colors has-disabled:cursor-default has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                    compared ? "border-sky/50" : "border-border",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={compared}
+                    disabled={active ? onlyActive : full && !added}
+                    onChange={async (event) => {
+                      if (choosing) return
+                      setChoosing(true)
+                      setResult(await onChooseMine(schedule, event.target.checked))
+                      setChoosing(false)
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid size-5 shrink-0 place-items-center rounded-md border",
+                      compared ? "border-primary bg-primary text-white" : "border-input",
+                    )}
+                  >
+                    {compared ? <Check className="size-3.5" strokeWidth={3} /> : null}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-medium">{schedule.name}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {countCourses(schedule.courses)}
+                      {active ? ", abierto ahora" : ""}
+                    </span>
+                  </span>
+                </label>
+              )
+            })}
+            {onlyActive ? (
+              <p className="text-xs text-muted-foreground text-pretty">
+                Para quitar el que tienes abierto, marca primero otro de los tuyos.
+              </p>
+            ) : null}
+          </fieldset>
+        ) : null}
+
         <form onSubmit={submit} className="grid gap-2" noValidate>
           <label htmlFor="compare-link" className="text-xs text-muted-foreground">
             Enlace de un horario compartido
@@ -104,20 +179,21 @@ export function CompareDialog({
         </form>
 
         <section aria-label="Horarios agregados" className="grid gap-2">
-          {people.length === 0 ? (
+          {others.length === 0 ? (
             <p className="rounded-lg border border-dashed border-input px-4 py-5 text-center text-[13px] text-muted-foreground text-pretty">
-              Aún no comparas ningún horario. Pide a alguien que use <strong className="font-medium text-foreground">Compartir</strong> y
+              Aún no agregas el horario de otra persona. Pídele que use <strong className="font-medium text-foreground">Compartir</strong> y
               pega aquí su enlace.
             </p>
           ) : (
             <ul className="grid gap-1.5">
-              {people.map((person) => (
+              {others.map((person) => (
                 <PersonRow
                   key={person.id}
                   person={person}
                   onRename={onRename}
                   onToggle={onToggle}
                   onRemove={onRemove}
+                  onSave={onSave && (async (item) => setResult(await onSave(item)))}
                 />
               ))}
             </ul>
@@ -157,8 +233,8 @@ export function CompareDialog({
         ) : null}
 
         <p className="text-xs text-muted-foreground text-pretty">
-          Los horarios que agregas se guardan solo en este dispositivo. Son una copia del momento en que
-          se compartieron.
+          Esta comparación se guarda solo en este dispositivo. Los de otras personas son una copia del
+          momento en que se compartieron.
         </p>
       </div>
     </Modal>
@@ -170,12 +246,15 @@ function PersonRow({
   onRename,
   onToggle,
   onRemove,
+  onSave,
 }: {
   person: Person
   onRename: (id: string, name: string) => void
   onToggle: (id: string) => void
   onRemove: (id: string) => void
+  onSave?: (person: Person) => Promise<void>
 }) {
+  const [saving, setSaving] = useState(false)
   const color = resolveColor(person.colorId).hex
   const blocks = person.courses.reduce((sum, course) => sum + course.days.length, 0)
 
@@ -208,6 +287,22 @@ function PersonRow({
           {blocks === 1 ? "bloque" : "bloques"}
         </p>
       </div>
+      {onSave ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={saving}
+          onClick={async () => {
+            setSaving(true)
+            await onSave(person)
+            setSaving(false)
+          }}
+          aria-label={`Guardar «${person.name}» en mis horarios`}
+          title="Guardar en mis horarios"
+        >
+          <CalendarPlus className="size-4" />
+        </Button>
+      ) : null}
       <Button
         variant="ghost"
         size="icon"

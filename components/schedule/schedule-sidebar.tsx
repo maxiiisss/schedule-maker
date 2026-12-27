@@ -31,7 +31,11 @@ export function Logo({ className }: { className?: string }) {
  * Persistent source list (desktop). Selecting a ramo spotlights its blocks
  * in the grid; selecting it again clears the spotlight.
  */
-export function ScheduleSidebar({ groups, focusKey, onFocus }: CourseListProps) {
+export function ScheduleSidebar({
+  groups,
+  focusKey,
+  onFocus,
+}: CourseListProps) {
   const totalMinutes = groups.reduce((sum, group) => sum + group.minutes, 0)
 
   return (

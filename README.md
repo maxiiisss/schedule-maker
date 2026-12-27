@@ -15,7 +15,7 @@ Planificador de horarios semanales para estudiantes universitarios. En Chile, un
 - Resaltar un ramo para ver todos sus bloques, y deshacer cuando eliminas un ramo o limpias el horario.
 
 **Guardar**
-- Se guarda solo en el navegador y se recupera al volver.
+- Se guarda solo en el navegador y se recupera al volver. Con una cuenta, también se guarda en ella, se ve en todos tus dispositivos y puedes tener varios, incluidos los que otras personas te compartan.
 - Descargar una **captura PNG**, un **respaldo JSON**, o restaurar desde un respaldo.
 
 **Compartir**
@@ -73,6 +73,22 @@ Cómo se comporta:
 - La API valida el horario con las mismas reglas del formulario, limita el tamaño (60 ramos, textos de 80 caracteres) y permite 10 peticiones por minuto por IP.
 - La vista previa de cada enlace se genera en `app/v/[id]/opengraph-image.tsx`, y la de la página principal en `app/opengraph-image.tsx`.
 
+## 👤 Cuentas opcionales (Supabase)
+
+La app funciona completa sin cuenta. El registro y el inicio de sesión con correo y contraseña aparecen solo si `NEXT_PUBLIC_ACCOUNTS=on` y están definidas `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. El interruptor va aparte porque la integración de Supabase agrega las otras dos a Vercel por su cuenta.
+
+Con las cuentas encendidas, la primera visita a `/` sin nada guardado va una sola vez a `/login`, con la opción «Seguir sin cuenta». Los buscadores no se redirigen. Si alguien desmarca «Mantener la sesión iniciada», la sesión termina al cerrar el navegador y su horario se quita de ese dispositivo al volver a abrir la app.
+
+Para probar en local (necesita Docker): `npx supabase start`, copia la URL y la clave `sb_publishable_…` a `.env.local` junto con `NEXT_PUBLIC_ACCOUNTS=on`, y corre la app en el puerto 3000. Los correos no se envían: se ven en http://127.0.0.1:54324.
+
+En el proyecto de Supabase en la nube hay que configurar a mano, dentro de Authentication:
+1. **Site URL:** la dirección pública de la app.
+2. **Emails:** los asuntos de `supabase/config.jsonc` y las plantillas de `supabase/templates/`. Sin ellas, los correos llevan un enlace en vez del código que pide la app.
+3. **SMTP propio:** Resend con un dominio verificado, o Gmail con una contraseña de aplicación si no hay dominio. El envío incluido solo manda 2 correos por hora y a miembros del equipo.
+4. Confirmación de correo activada, contraseñas de al menos 8 caracteres y códigos (**Email OTP length**) de 6 números que vencen en 15 minutos (**Email OTP expiration**, 900 segundos). Activa también **Secure password change**: así una sesión abierta hace más de un día no basta para cambiar la contraseña.
+5. **Tablas:** ejecuta en el SQL Editor los archivos de `supabase/migrations/`, en orden. Cada persona solo puede leer y cambiar sus propios horarios. `delete_account` permite eliminar la propia cuenta sin usar la clave secreta, y pide haber escrito un código enviado al correo en los últimos 10 minutos. La cuenta queda desactivada: si la persona inicia sesión la recupera, y si no, una tarea diaria (`pg_cron`) la borra para siempre a los 6 meses.
+6. Confirmación de teléfono activada, aunque no se usen teléfonos: apagada, el registro revela qué correos ya tienen cuenta.
+
 ## 🛠️ Tecnologías
 
 - **Next.js 16** (App Router, Turbopack), **React 19** y **TypeScript**
@@ -80,6 +96,7 @@ Cómo se comporta:
 - **Lucide React** para los íconos
 - **html-to-image** para la captura PNG
 - **Upstash Redis** (`@upstash/redis`, `@upstash/ratelimit`) para los enlaces compartidos
+- **Supabase** (`@supabase/ssr`) para las cuentas opcionales
 - **Vercel** para el despliegue
 
 ## 📁 Estructura
@@ -104,10 +121,10 @@ lib/
 
 ## 📝 Notas técnicas
 
-- **Qué se guarda en el navegador** (`localStorage`): `schedule:v1` (tu horario), `schedule:view:v1` (vista elegida), `schedule:people:v1` (horarios que comparas), `schedule:share:v1` y `schedule:share-title` (tu último enlace). Nada de esto sale del dispositivo, salvo el horario que decides compartir.
+- **Qué se guarda en el navegador** (`localStorage`): `schedule:v1` (tu horario), `schedule:view:v1` (vista elegida), `schedule:people:v1` (horarios que comparas), `schedule:share:v1` y `schedule:share-title` (tu último enlace). Nada de esto sale del dispositivo, salvo el horario que decides compartir y, si entras a una cuenta, tu horario. En ese caso `schedule:account` recuerda cuál es y cómo estaba la última vez que se guardó.
 - **Horas:** un ramo debe terminar el mismo día que empieza. Las horas libres en común cuentan solo en los días en que alguien tiene clases, con huecos de al menos 30 minutos.
 - **Los horarios que comparas son una copia** del momento en que se compartieron. Si alguien cambia el suyo, hay que agregar su enlace nuevo.
-- **Sin cuentas:** no hay usuarios ni servidor propio de datos más allá de los enlaces compartidos.
+- **Horarios en la cuenta:** la copia del navegador es siempre la que se ve, así que todo funciona sin conexión; [schedule-sync.ts](lib/account/schedule-sync.ts) la iguala con la de la cuenta. Si dos dispositivos cambian el mismo horario, se combinan ramo por ramo. Al salir, el horario de la cuenta se quita del navegador.
 - **Zoom desactivado en celulares a propósito** (pellizco y doble toque). Reduce la accesibilidad para quien necesita ampliar la página; se revierte en `app/layout.tsx`.
 - La dirección pública del sitio (canonical, `sitemap.xml`, vista previa) sale de `VERCEL_PROJECT_PRODUCTION_URL`, que Vercel define solo; en local se usa `http://localhost:3000`.
 

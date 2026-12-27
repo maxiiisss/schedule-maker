@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Check, MoreHorizontal, Plus, Users } from "lucide-react"
+import { ArrowLeft, CalendarPlus, Check, MoreHorizontal, Plus, Users } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
@@ -31,16 +31,19 @@ import {
 import { DAY_BY_ID } from "@/lib/schedule/constants"
 import { dayIdFromDate, weekViewDays } from "@/lib/schedule/days"
 import { mergeCourses } from "@/lib/schedule/merge"
+import { hasSession } from "@/lib/account/session"
+import { leavePending } from "@/lib/account/pending-schedule"
+import { ACCOUNTS_ENABLED } from "@/lib/supabase/config"
 import { readPeople, withPerson, writePeople } from "@/lib/schedule/people"
 import { FLASH_STORAGE_KEY, SCHEDULE_STORAGE_KEY } from "@/lib/schedule/storage-keys"
+import { readableCourses } from "@/lib/schedule/stored"
 import { formatDuration } from "@/lib/schedule/time"
 import type { Course, DayId } from "@/lib/schedule/types"
 
 function readOwnCourses(): Course[] {
   try {
     const raw = window.localStorage.getItem(SCHEDULE_STORAGE_KEY)
-    const parsed = raw ? (JSON.parse(raw) as unknown) : []
-    return Array.isArray(parsed) ? (parsed as Course[]) : []
+    return raw ? readableCourses(JSON.parse(raw)) : []
   } catch {
     return []
   }
@@ -78,6 +81,7 @@ export function SharedScheduleView({ shareId, name, courses }: SharedScheduleVie
     setOwn(readOwnCourses())
   }, [])
   const hasOwn = own.length > 0
+  const empty = courses.length === 0
 
   const owner = name || "Horario compartido"
   const firstName = name.trim().split(/\s+/)[0]?.slice(0, 12) ?? ""
@@ -169,6 +173,17 @@ export function SharedScheduleView({ shareId, name, courses }: SharedScheduleVie
     router.push("/")
   }
 
+  /** Saves it as one more schedule of the account, apart from the visitor's own. */
+  const saveApart = () => {
+    try {
+      leavePending({ name: name || "Horario compartido", courses })
+    } catch {
+      setMessage("No se pudo guardar en este navegador. Revisa que el almacenamiento esté permitido.")
+      return
+    }
+    router.push(hasSession() ? "/" : "/login")
+  }
+
   const keepComparing = () => {
     const result = withPerson(readPeople(), { name, courses, sourceId: shareId })
     if (!result.ok && result.reason === "limit") {
@@ -224,7 +239,7 @@ export function SharedScheduleView({ shareId, name, courses }: SharedScheduleVie
           </span>
           <div className="min-w-0">
             <h1 className="truncate text-xl font-semibold leading-tight tracking-tight">
-              {name ? `Horario de ${name}` : "Horario compartido"}
+              {name ? `Horario «${name}»` : "Horario compartido"}
             </h1>
             <p className="truncate text-[13px] text-muted-foreground">
               Solo lectura: no cambia tu horario
@@ -239,7 +254,14 @@ export function SharedScheduleView({ shareId, name, courses }: SharedScheduleVie
 
         {/* A bar fixed to the bottom of a phone, where the thumb is; inline from tablet width up. */}
         <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-border bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 roomy:static roomy:z-auto roomy:shrink-0 roomy:border-0 roomy:bg-transparent roomy:p-0">
-          {hasOwn ? (
+          {empty ? (
+            ACCOUNTS_ENABLED ? (
+              <Button onClick={saveApart} className="h-11 flex-1 px-4 roomy:h-9 roomy:flex-none">
+                <CalendarPlus className="size-4" aria-hidden />
+                Guardar en mis horarios
+              </Button>
+            ) : null
+          ) : hasOwn ? (
             <Button onClick={keepComparing} className="h-11 flex-1 px-4 roomy:h-9 roomy:flex-none">
               <Users className="size-4" aria-hidden />
               Comparar en mi horario
@@ -251,6 +273,7 @@ export function SharedScheduleView({ shareId, name, courses }: SharedScheduleVie
             </Button>
           )}
 
+          {empty ? null : (
           <PopoverMenu
             open={menuOpen}
             onOpenChange={setMenuOpen}
@@ -269,6 +292,9 @@ export function SharedScheduleView({ shareId, name, courses }: SharedScheduleVie
               </Button>
             )}
           >
+            {ACCOUNTS_ENABLED ? (
+              <MenuItem icon={CalendarPlus} label="Guardar en mis horarios" onSelect={saveApart} />
+            ) : null}
             {hasOwn ? (
               <MenuItem icon={Plus} label="Agregar sus ramos a mi horario" onSelect={addToMine} />
             ) : null}
@@ -283,6 +309,7 @@ export function SharedScheduleView({ shareId, name, courses }: SharedScheduleVie
               <MenuItem label="Crear mi horario desde cero" onSelect={() => router.push("/")} />
             )}
           </PopoverMenu>
+          )}
         </div>
       </header>
 
@@ -325,7 +352,11 @@ export function SharedScheduleView({ shareId, name, courses }: SharedScheduleVie
         />
       </div>
 
-      {!hasOwn ? (
+      {empty ? (
+        <p className="text-[13px] text-muted-foreground text-pretty">
+          Este horario todavía no tiene ramos. Si se los agregan después, pide un enlace nuevo.
+        </p>
+      ) : !hasOwn ? (
         <p className="text-[13px] text-muted-foreground text-pretty">
           Cuando tengas tu propio horario podrás verlo junto a este y encontrar las horas en que ambos están libres.
         </p>

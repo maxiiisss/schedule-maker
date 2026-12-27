@@ -14,6 +14,8 @@ export const dynamic = "force-dynamic"
 const PAD = 48
 const HEADER = 96
 const DAY_HEADER = 30
+/** A link made to be slow can have hundreds of blocks. Past what any real schedule has, they are drawn plain. */
+const MAX_DETAILED_BLOCKS = 80
 const GRID_HEIGHT = size.height - HEADER - DAY_HEADER - PAD
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
@@ -23,6 +25,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const title = shared?.name || "Horario compartido"
   const courses = shared?.courses ?? []
   const days = weekViewDays(courses, false)
+  const plain = courses.reduce((total, course) => total + course.days.length, 0) > MAX_DETAILED_BLOCKS
   const columnWidth = (size.width - PAD * 2) / days.length
 
   // Show only the hours that are used (at least 6), so blocks stay large.
@@ -69,7 +72,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             border: "1px solid rgba(255,255,255,0.1)",
             borderRadius: 16,
             background: "#26262b",
-            overflow: "hidden",
+            ...(plain ? {} : { overflow: "hidden" }),
           }}
         >
           {days.map((day, index) => {
@@ -117,20 +120,24 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                           position: "absolute",
                           top,
                           left: 4 + place.column * width,
-                          width: width - 3,
+                          width: Math.max(1, width - 3),
                           height,
                           display: "flex",
-                          overflow: "hidden",
-                          padding: "4px 8px",
-                          borderRadius: 8,
-                          borderLeft: `4px solid ${color.hex}`,
                           background: `${color.hex}40`,
-                          color: "#ffffff",
-                          fontSize: 16,
-                          fontWeight: 600,
+                          ...(plain
+                            ? {}
+                            : {
+                                overflow: "hidden",
+                                padding: "4px 8px",
+                                borderRadius: 8,
+                                borderLeft: `4px solid ${color.hex}`,
+                                color: "#ffffff",
+                                fontSize: 16,
+                                fontWeight: 600,
+                              }),
                         }}
                       >
-                        {course.title}
+                        {plain ? null : course.title}
                       </div>
                     )
                   })}
