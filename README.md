@@ -73,6 +73,19 @@ Cómo se comporta:
 - La API valida el horario con las mismas reglas del formulario, limita el tamaño (60 ramos, textos de 80 caracteres) y permite 10 peticiones por minuto por IP.
 - La vista previa de cada enlace se genera en `app/v/[id]/opengraph-image.tsx`, y la de la página principal en `app/opengraph-image.tsx`.
 
+## 👤 Cuentas opcionales (Supabase)
+
+La app funciona completa sin cuenta. El registro y el inicio de sesión con correo y contraseña aparecen solo si `NEXT_PUBLIC_ACCOUNTS=on` y están definidas `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. El interruptor va aparte porque la integración de Supabase agrega las otras dos a Vercel por su cuenta.
+
+Para probar en local (necesita Docker): `npx supabase start`, copia la URL y la clave `sb_publishable_…` a `.env.local` junto con `NEXT_PUBLIC_ACCOUNTS=on`, y corre la app en el puerto 3000. Los correos no se envían: se ven en http://127.0.0.1:54324.
+
+En el proyecto de Supabase en la nube hay que configurar a mano, dentro de Authentication:
+1. **Site URL:** la dirección pública de la app.
+2. **Emails:** los asuntos de `supabase/config.jsonc` y las plantillas de `supabase/templates/`. Sin ellas, los correos llevan un enlace en vez del código que pide la app.
+3. **SMTP propio:** Resend con un dominio verificado, o Gmail con una contraseña de aplicación si no hay dominio. El envío incluido solo manda 2 correos por hora y a miembros del equipo.
+4. Confirmación de correo activada, contraseñas de al menos 8 caracteres y códigos (**Email OTP length**) de 6 números.
+5. Confirmación de teléfono activada, aunque no se usen teléfonos: apagada, el registro revela qué correos ya tienen cuenta.
+
 ## 🛠️ Tecnologías
 
 - **Next.js 16** (App Router, Turbopack), **React 19** y **TypeScript**
@@ -80,6 +93,7 @@ Cómo se comporta:
 - **Lucide React** para los íconos
 - **html-to-image** para la captura PNG
 - **Upstash Redis** (`@upstash/redis`, `@upstash/ratelimit`) para los enlaces compartidos
+- **Supabase** (`@supabase/ssr`) para las cuentas opcionales
 - **Vercel** para el despliegue
 
 ## 📁 Estructura
@@ -107,7 +121,7 @@ lib/
 - **Qué se guarda en el navegador** (`localStorage`): `schedule:v1` (tu horario), `schedule:view:v1` (vista elegida), `schedule:people:v1` (horarios que comparas), `schedule:share:v1` y `schedule:share-title` (tu último enlace). Nada de esto sale del dispositivo, salvo el horario que decides compartir.
 - **Horas:** un ramo debe terminar el mismo día que empieza. Las horas libres en común cuentan solo en los días en que alguien tiene clases, con huecos de al menos 30 minutos.
 - **Los horarios que comparas son una copia** del momento en que se compartieron. Si alguien cambia el suyo, hay que agregar su enlace nuevo.
-- **Sin cuentas:** no hay usuarios ni servidor propio de datos más allá de los enlaces compartidos.
+- **Cuenta opcional:** por ahora solo permite entrar; el horario se sigue guardando en el navegador.
 - **Zoom desactivado en celulares a propósito** (pellizco y doble toque). Reduce la accesibilidad para quien necesita ampliar la página; se revierte en `app/layout.tsx`.
 - La dirección pública del sitio (canonical, `sitemap.xml`, vista previa) sale de `VERCEL_PROJECT_PRODUCTION_URL`, que Vercel define solo; en local se usa `http://localhost:3000`.
 

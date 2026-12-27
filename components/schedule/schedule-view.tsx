@@ -10,14 +10,18 @@ import {
   Share2,
   Trash2,
   Upload,
+  UserRound,
   Users,
 } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { CompareBar } from "@/components/compare/compare-bar"
 import { CompareDialog, type AddLinkResult } from "@/components/compare/compare-dialog"
 import { SharePanel } from "@/components/share/share-panel"
 import { Button } from "@/components/ui/button"
+import { useAccount } from "@/hooks/use-account"
 import { useNow } from "@/hooks/use-now"
 import { useHistory } from "@/hooks/use-history"
 import { usePeople } from "@/hooks/use-people"
@@ -32,6 +36,7 @@ import { dayIdFromDate, hasWeekendCourses, weekViewDays } from "@/lib/schedule/d
 import { FLASH_STORAGE_KEY } from "@/lib/schedule/storage-keys"
 import type { Course, CourseDraft, DayId } from "@/lib/schedule/types"
 import { fetchShared, parseShareId } from "@/lib/share/client"
+import { ACCOUNTS_ENABLED } from "@/lib/supabase/config"
 import { CourseDialog } from "./course-dialog"
 import { DayTabs } from "./day-tabs"
 import { Modal } from "./modal"
@@ -93,6 +98,13 @@ export function ScheduleView() {
     ready: viewReady,
   } = useViewState()
   const nowDate = useNow()
+  const router = useRouter()
+  const accountEmail = useAccount()
+  const account = ACCOUNTS_ENABLED
+    ? accountEmail
+      ? { label: "Mi cuenta", href: "/cuenta" }
+      : { label: "Entrar", href: "/entrar" }
+    : null
   const {
     people,
     ready: peopleReady,
@@ -371,7 +383,7 @@ export function ScheduleView() {
     <div className="min-h-svh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <SkipLink target="horario" />
       <h1 className="sr-only">Sin Topes: tu horario semanal</h1>
-      <ScheduleSidebar groups={courseGroups} focusKey={focusKey} onFocus={setFocusKey} />
+      <ScheduleSidebar groups={courseGroups} focusKey={focusKey} onFocus={setFocusKey} account={account} />
 
       <div className="flex min-w-0 flex-col">
         {/* Phones: one 44 px row so the grid gets the screen. */}
@@ -453,6 +465,9 @@ export function ScheduleView() {
                   setSaveOpen(true)
                 }}
               />
+              {account ? (
+                <MenuItem icon={UserRound} label={account.label} onSelect={() => router.push(account.href)} />
+              ) : null}
               {courses.length > 0 ? (
                 <>
                   <MenuSeparator />
@@ -562,6 +577,17 @@ export function ScheduleView() {
 
               <span aria-hidden className="mx-0.5 h-5 w-px bg-border" />
 
+              {/* From lg up the account lives in the sidebar. */}
+              {account ? (
+                <Link
+                  href={account.href}
+                  aria-label={account.label}
+                  title={account.label}
+                  className="grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-white/[0.07] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring lg:hidden"
+                >
+                  <UserRound className="size-4" aria-hidden />
+                </Link>
+              ) : null}
               <Button onClick={openCreate} className="h-9 px-3.5">
                 <Plus className="size-4 transition-transform duration-200 group-hover/button:rotate-90" />
                 <span className="sm:hidden">Agregar</span>
