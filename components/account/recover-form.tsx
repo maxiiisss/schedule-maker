@@ -35,7 +35,7 @@ export function RecoverForm() {
         text="Para elegir otra contraseña, usa el código que enviamos a"
         note="¿No llega? Revisa el correo no deseado y que la dirección esté bien escrita. Solo llega si ese correo tiene una cuenta."
       >
-        <Link href="/entrar" className={`${linkClass} justify-self-start`}>
+        <Link href="/login" className={`${linkClass} justify-self-start`}>
           Volver a Entrar
         </Link>
       </CodeForm>
@@ -50,7 +50,7 @@ export function RecoverForm() {
       <SubmitButton busy={busy} busyLabel="Enviando…">
         Enviar código
       </SubmitButton>
-      <Link href="/entrar" className={`${linkClass} justify-self-start`}>
+      <Link href="/login" className={`${linkClass} justify-self-start`}>
         Volver a Entrar
       </Link>
     </form>

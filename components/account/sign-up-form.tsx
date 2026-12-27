@@ -38,7 +38,7 @@ export function SignUpForm() {
         text="Para activar tu cuenta, usa el código que enviamos a"
         note="¿No llega? Revisa el correo no deseado. Si ya tenías una cuenta con este correo, no te enviaremos nada: entra con tu contraseña."
       >
-        <Link href="/entrar" className={`${linkClass} justify-self-start`}>
+        <Link href="/login" className={`${linkClass} justify-self-start`}>
           Ir a Entrar
         </Link>
       </CodeForm>
@@ -63,7 +63,7 @@ export function SignUpForm() {
       <SubmitButton busy={busy} busyLabel="Creando cuenta…">
         Crear cuenta
       </SubmitButton>
-      <Link href="/entrar" className={`${linkClass} justify-self-start`}>
+      <Link href="/login" className={`${linkClass} justify-self-start`}>
         Ya tengo una cuenta
       </Link>
     </form>

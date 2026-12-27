@@ -102,8 +102,8 @@ export function ScheduleView() {
   const accountEmail = useAccount()
   const account = ACCOUNTS_ENABLED
     ? accountEmail
-      ? { label: "Mi cuenta", href: "/cuenta" }
-      : { label: "Entrar", href: "/entrar" }
+      ? { label: "Mi cuenta", href: "/account" }
+      : { label: "Entrar", href: "/login" }
     : null
   const {
     people,

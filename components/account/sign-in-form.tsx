@@ -67,10 +67,10 @@ export function SignInForm() {
         Entrar
       </SubmitButton>
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <Link href="/registro" className={linkClass}>
+        <Link href="/signup" className={linkClass}>
           Crear una cuenta
         </Link>
-        <Link href="/recuperar" className={linkClass}>
+        <Link href="/recover" className={linkClass}>
           Olvidé mi contraseña
         </Link>
       </div>

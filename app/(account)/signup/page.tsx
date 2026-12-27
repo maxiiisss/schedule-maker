@@ -7,6 +7,6 @@ import { getAccountEmail } from "@/lib/supabase/server"
 export const metadata: Metadata = { title: "Crear cuenta" }
 
 export default async function SignUpPage() {
-  if (await getAccountEmail()) redirect("/cuenta")
+  if (await getAccountEmail()) redirect("/account")
   return <SignUpForm />
 }

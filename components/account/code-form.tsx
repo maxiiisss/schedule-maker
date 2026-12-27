@@ -7,7 +7,7 @@ import { authErrorMessage, CODE_LENGTH, codeError } from "@/lib/account/validati
 import { createClient } from "@/lib/supabase/client"
 import { CodeField, focusFirstInvalid, FormError, Heading, SubmitButton } from "./form-parts"
 
-const DESTINATION = { email: "/cuenta?confirmado=1", recovery: "/cuenta/clave" }
+const DESTINATION = { email: "/account?confirmed=1", recovery: "/account/password" }
 
 /**
  * Second step of signing up and of recovering a password: type the code we emailed. It replaces

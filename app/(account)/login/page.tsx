@@ -7,6 +7,6 @@ import { getAccountEmail } from "@/lib/supabase/server"
 export const metadata: Metadata = { title: "Entrar" }
 
 export default async function SignInPage() {
-  if (await getAccountEmail()) redirect("/cuenta")
+  if (await getAccountEmail()) redirect("/account")
   return <SignInForm />
 }
