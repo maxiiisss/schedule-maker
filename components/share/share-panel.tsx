@@ -3,6 +3,7 @@
 import { Check, Copy, Link2, MessageCircle, Share2, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
+import { PrivacyLink } from "@/components/privacy-link"
 import { Button } from "@/components/ui/button"
 import { DEFAULT_NAME } from "@/lib/account/schedule-sync"
 import {
@@ -177,7 +178,8 @@ export function SharePanel({ courses, schedule }: SharePanelProps) {
           <p className="text-xs text-muted-foreground text-pretty">
             {courses.length === 0
               ? "Se creará un enlace público. Tu horario aún no tiene ramos: quien lo abra lo verá vacío, y si agregas ramos después tendrás que crear un enlace nuevo."
-              : "Se creará un enlace público: cualquiera que lo tenga podrá ver tus ramos, horarios y salas. Caduca a los 90 días sin visitas."}
+              : "Se creará un enlace público: cualquiera que lo tenga podrá ver tus ramos, horarios y salas. Caduca a los 90 días sin visitas."}{" "}
+            <PrivacyLink>Aviso de privacidad</PrivacyLink>
           </p>
         </>
       )}

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 
 import { Heading, Notice } from "@/components/account/form-parts"
 import { SignOutButton } from "@/components/account/sign-out-button"
+import { PrivacyLink } from "@/components/privacy-link"
 import { buttonVariants } from "@/components/ui/button"
 import { getAccountEmail } from "@/lib/supabase/server"
 import { cn } from "@/lib/utils"
@@ -50,6 +51,9 @@ export default async function AccountPage({
           </Link>
         </Section>
       </div>
+      <p className="text-sm text-muted-foreground">
+        Qué guardamos y por cuánto tiempo: <PrivacyLink />.
+      </p>
     </div>
   )
 }

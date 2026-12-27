@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { resendWait, serverWait } from "@/lib/account/resend"
 import { authErrorMessage, emailError, MIN_PASSWORD_LENGTH, newPasswordError } from "@/lib/account/validation"
+import { PrivacyLink } from "@/components/privacy-link"
 import { createClient, keepSession } from "@/lib/supabase/client"
 import { CodeForm } from "./code-form"
 import { EmailField, focusFirstInvalid, FormError, Heading, KeepSessionField, linkClass, PasswordField, SubmitButton } from "./form-parts"
@@ -79,9 +80,14 @@ export function SignUpForm() {
       />
       <KeepSessionField checked={keep} onChange={setKeep} />
       <FormError message={errors.form} />
-      <SubmitButton busy={busy} busyLabel="Creando cuenta…">
-        Crear cuenta
-      </SubmitButton>
+      <div className="grid gap-2.5">
+        <p className="text-[13px] text-muted-foreground text-pretty">
+          Al crear la cuenta aceptas que guardemos tu correo y tus horarios como explica el <PrivacyLink />.
+        </p>
+        <SubmitButton busy={busy} busyLabel="Creando cuenta…">
+          Crear cuenta
+        </SubmitButton>
+      </div>
       <Link href="/login" className={`${linkClass} justify-self-start`}>
         Ya tengo una cuenta
       </Link>
