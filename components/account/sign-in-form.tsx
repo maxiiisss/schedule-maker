@@ -6,7 +6,7 @@ import { useState } from "react"
 import { buttonVariants } from "@/components/ui/button"
 import { authErrorMessage, emailError } from "@/lib/account/validation"
 import { FLASH_STORAGE_KEY } from "@/lib/schedule/storage-keys"
-import { createClient, keepSession } from "@/lib/supabase/client"
+import { createClient, keepSession, RESTORED_MESSAGE, restoreAccount } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { CodeForm } from "./code-form"
 import { EmailField, focusFirstInvalid, FormError, Heading, KeepSessionField, linkClass, PasswordField, SubmitButton } from "./form-parts"
@@ -34,8 +34,9 @@ export function SignInForm() {
       setBusy(false)
       return
     }
+    const restored = await restoreAccount()
     try {
-      window.sessionStorage.setItem(FLASH_STORAGE_KEY, "Entraste a tu cuenta.")
+      window.sessionStorage.setItem(FLASH_STORAGE_KEY, restored ? RESTORED_MESSAGE : "Entraste a tu cuenta.")
     } catch {
       // the message is a courtesy
     }

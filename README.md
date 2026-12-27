@@ -86,7 +86,7 @@ En el proyecto de Supabase en la nube hay que configurar a mano, dentro de Authe
 2. **Emails:** los asuntos de `supabase/config.jsonc` y las plantillas de `supabase/templates/`. Sin ellas, los correos llevan un enlace en vez del código que pide la app.
 3. **SMTP propio:** Resend con un dominio verificado, o Gmail con una contraseña de aplicación si no hay dominio. El envío incluido solo manda 2 correos por hora y a miembros del equipo.
 4. Confirmación de correo activada, contraseñas de al menos 8 caracteres y códigos (**Email OTP length**) de 6 números.
-5. **Tablas:** ejecuta en el SQL Editor los archivos de `supabase/migrations/`, en orden. Cada persona solo puede leer y cambiar sus propios horarios.
+5. **Tablas:** ejecuta en el SQL Editor los archivos de `supabase/migrations/`, en orden. Cada persona solo puede leer y cambiar sus propios horarios. `delete_account` permite eliminar la propia cuenta sin usar la clave secreta, y pide haber escrito un código enviado al correo en los últimos 10 minutos. La cuenta queda desactivada: si la persona inicia sesión la recupera, y si no, una tarea diaria (`pg_cron`) la borra para siempre a los 6 meses.
 6. Confirmación de teléfono activada, aunque no se usen teléfonos: apagada, el registro revela qué correos ya tienen cuenta.
 
 ## 🛠️ Tecnologías
