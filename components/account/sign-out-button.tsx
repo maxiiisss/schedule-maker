@@ -61,9 +61,6 @@ export function SignOutButton() {
           </Button>
         ) : null}
       </div>
-      <p className="text-[13px] text-muted-foreground text-pretty">
-        Al salir, tu horario se quita de este dispositivo y sigue guardado en tu cuenta.
-      </p>
     </div>
   )
 }

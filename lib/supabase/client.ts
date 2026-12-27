@@ -26,6 +26,21 @@ export function createClient() {
 const readCookies = () =>
   parseCookieHeader(document.cookie).map(({ name, value }) => ({ name, value: value ?? "" }))
 
+/** Supabase has no code just for this: it is the one for signing in by email, which the app does not use. */
+export const sendDeletionCode = (email: string) =>
+  createClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+
+/**
+ * Call it right after signing in: coming back cancels the deletion of the account. Returns whether it was
+ * waiting to be deleted. If this fails the account is still safe, because signing in is what counts.
+ */
+export async function restoreAccount(): Promise<boolean> {
+  const { data } = await createClient().rpc("restore_account")
+  return data === true
+}
+
+export const RESTORED_MESSAGE = "Recuperaste tu cuenta. Ya no se eliminará."
+
 /** Whether the next session outlives the browser. Call it before signing in. */
 export function keepSession(keep: boolean) {
   document.cookie = serializeCookieHeader(SESSION_ONLY_COOKIE, keep ? "" : "1", {

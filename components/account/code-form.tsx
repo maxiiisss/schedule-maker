@@ -7,10 +7,10 @@ import { useCountdown } from "@/hooks/use-countdown"
 import { formatWait, resendWait, serverWait } from "@/lib/account/resend"
 import { authErrorMessage, CODE_LENGTH, codeError } from "@/lib/account/validation"
 import { FLASH_STORAGE_KEY } from "@/lib/schedule/storage-keys"
-import { createClient } from "@/lib/supabase/client"
+import { createClient, RESTORED_MESSAGE, restoreAccount, sendDeletionCode } from "@/lib/supabase/client"
 import { CodeField, focusFirstInvalid, FormError, Heading, SubmitButton } from "./form-parts"
 
-const DESTINATION = { email: "/", recovery: "/account/password" }
+const DESTINATION = { email: "/", recovery: "/account/password", deletion: "/" }
 
 /** Shown by the schedule page, which is where people land. */
 function leaveMessage(message: string) {
@@ -22,7 +22,7 @@ function leaveMessage(message: string) {
 }
 
 /**
- * Second step of signing up and of recovering a password: type the code we emailed. It replaces
+ * Second step of signing up, of recovering a password and of deleting the account: type the code we emailed. It replaces
  * the first form in the same page, so it takes the focus.
  */
 export function CodeForm({
@@ -31,6 +31,7 @@ export function CodeForm({
   text,
   note,
   wait,
+  onVerified,
   children,
 }: {
   type: keyof typeof DESTINATION
@@ -39,6 +40,8 @@ export function CodeForm({
   note: string
   /** Seconds before another code can be asked for; 0 when none was sent just now. */
   wait: number
+  /** What is left to do before leaving. Returns a message if it could not be done. */
+  onVerified?: () => Promise<string | undefined>
   children?: React.ReactNode
 }) {
   const [code, setCode] = useState("")
@@ -47,6 +50,8 @@ export function CodeForm({
   const [resending, setResending] = useState(false)
   // State only changes on the next render: this also stops presses that arrive before it.
   const sending = useRef(false)
+  // A code works once: trying the last step again must not send it again.
+  const verified = useRef("")
   const [resent, setResent] = useState("")
   const [tooSoon, setTooSoon] = useState("")
   const [timesSent, setTimesSent] = useState(0)
@@ -62,9 +67,20 @@ export function CodeForm({
     if (found) return focusFirstInvalid(form)
 
     setBusy(true)
-    const { error } = await createClient().auth.verifyOtp({ type, email, token: code })
+    const { error } =
+      verified.current === code
+        ? { error: null }
+        : await createClient().auth.verifyOtp({ type: type === "recovery" ? type : "email", email, token: code })
     if (!error) {
+      verified.current = code
+      const problem = await onVerified?.()
+      if (problem) {
+        setBusy(false)
+        return setErrors({ form: problem })
+      }
       if (type === "email") leaveMessage("Tu cuenta está lista. Tu horario se guarda en ella.")
+      // Recovering the password signs in too, so it also brings back an account that was to be deleted.
+      if (type === "recovery" && (await restoreAccount())) leaveMessage(RESTORED_MESSAGE)
       return window.location.assign(DESTINATION[type])
     }
     setBusy(false)
@@ -84,7 +100,11 @@ export function CodeForm({
     setErrors({})
     const { auth } = createClient()
     const { error } =
-      type === "email" ? await auth.resend({ type: "signup", email }) : await auth.resetPasswordForEmail(email)
+      type === "email"
+        ? await auth.resend({ type: "signup", email })
+        : type === "recovery"
+          ? await auth.resetPasswordForEmail(email)
+          : await sendDeletionCode(email)
     const askedToWait = error && serverWait(error)
     if (askedToWait) {
       startWait(askedToWait)
@@ -104,7 +124,7 @@ export function CodeForm({
 
   return (
     <form method="post" onSubmit={submit} noValidate className="grid gap-5">
-      <Heading title="Escribe el código">
+      <Heading title={type === "deletion" ? "Escribe el código para eliminar tu cuenta" : "Escribe el código"}>
         {text} <strong className="font-medium text-foreground [overflow-wrap:anywhere]">{email}</strong>.
       </Heading>
       <CodeField
@@ -114,9 +134,15 @@ export function CodeForm({
         hint={`Son ${CODE_LENGTH} números. Vence en una hora.`}
       />
       <FormError message={errors.form} />
-      <SubmitButton busy={busy} busyLabel="Revisando…">
-        Continuar
-      </SubmitButton>
+      {type === "deletion" ? (
+        <SubmitButton busy={busy} busyLabel="Eliminando…" variant="destructive">
+          Eliminar mi cuenta
+        </SubmitButton>
+      ) : (
+        <SubmitButton busy={busy} busyLabel="Revisando…">
+          Continuar
+        </SubmitButton>
+      )}
       <p className="text-sm text-muted-foreground text-pretty">{note}</p>
       <div className="grid gap-2">
         {/* aria-disabled instead of disabled: the button keeps the focus and can say how long to wait. */}

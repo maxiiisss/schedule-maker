@@ -292,6 +292,11 @@
         "recovery": {
           "subject": "{{ .Token }} es tu código para cambiar tu contraseña",
           "content_path": "./supabase/templates/recovery.html"
+        },
+        // The app never signs in by email: this one only confirms that an account is to be deleted.
+        "magic_link": {
+          "subject": "{{ .Token }} es tu código para eliminar tu cuenta",
+          "content_path": "./supabase/templates/magic-link.html"
         }
       },
 

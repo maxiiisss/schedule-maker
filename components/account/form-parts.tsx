@@ -98,6 +98,29 @@ export function EmailField(props: Omit<FieldProps, "id" | "label" | "autoComplet
   )
 }
 
+/** A word to type on purpose, before something that cannot be undone. */
+export function ConfirmWordField({ word, ...props }: Omit<FieldProps, "id" | "label" | "autoComplete"> & { word: string }) {
+  const field = { ...props, id: "confirm-word", label: `Escribe ${word} en mayúsculas para confirmar`, autoComplete: "off" }
+  return (
+    <FieldFrame {...field}>
+      <input
+        id={field.id}
+        name="confirm-word"
+        type="text"
+        autoCapitalize="characters"
+        autoCorrect="off"
+        spellCheck={false}
+        autoComplete={field.autoComplete}
+        value={field.value}
+        onChange={(event) => field.onChange(event.target.value.toUpperCase())}
+        aria-invalid={Boolean(field.error)}
+        aria-describedby={describedBy(field)}
+        className={`${inputClass} font-medium tracking-[0.2em]`}
+      />
+    </FieldFrame>
+  )
+}
+
 /**
  * One box per digit, as XXX - XXX. The boxes only draw what a single real input over them holds, so
  * pasting, the code suggested by the phone and screen readers work as in any other field.
@@ -187,9 +210,19 @@ export function PasswordField(field: Omit<FieldProps, "id">) {
   )
 }
 
-export function SubmitButton({ busy, busyLabel, children }: { busy: boolean; busyLabel: string; children: string }) {
+export function SubmitButton({
+  busy,
+  busyLabel,
+  variant,
+  children,
+}: {
+  busy: boolean
+  busyLabel: string
+  variant?: "destructive"
+  children: string
+}) {
   return (
-    <Button type="submit" disabled={busy} className="h-11 w-full">
+    <Button type="submit" variant={variant} disabled={busy} className="h-11 w-full">
       {busy ? busyLabel : children}
     </Button>
   )
