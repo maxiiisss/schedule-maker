@@ -1,4 +1,5 @@
 import { DAY_BY_ID } from "./constants"
+import { plainText } from "./text"
 import type { Course, DayId } from "./types"
 
 function toCourse(value: unknown): Course | null {
@@ -21,8 +22,8 @@ function toCourse(value: unknown): Course | null {
 
   return {
     id: raw.id,
-    title: raw.title,
-    room: typeof raw.room === "string" ? raw.room : "",
+    title: plainText(raw.title),
+    room: typeof raw.room === "string" ? plainText(raw.room) : "",
     start: raw.start,
     end: raw.end,
     days,

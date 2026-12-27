@@ -36,6 +36,15 @@ export function SignUpForm() {
     setBusy(false)
   }
 
+  // Someone else could have signed up with this email before its owner did, and Supabase keeps that
+  // first password. Only the owner gets the code, so the password that counts is the one typed here.
+  const claimAccount = async () => {
+    const { auth } = createClient()
+    const { error } = await auth.updateUser({ password })
+    if (error && error.code !== "same_password") return authErrorMessage(error.code)
+    await auth.signOut({ scope: "others" })
+  }
+
   if (wait) {
     // The same screen whether or not the email already had an account, so nobody can find out.
     return (
@@ -44,6 +53,7 @@ export function SignUpForm() {
         email={email.trim()}
         wait={wait}
         text="Para activar tu cuenta, usa el código que enviamos a"
+        onVerified={claimAccount}
         note="¿No llega? Revisa el correo no deseado. Si ya tenías una cuenta con este correo, no te enviaremos nada: entra con tu contraseña."
       >
         <Link href="/login" className={`${linkClass} justify-self-start`}>

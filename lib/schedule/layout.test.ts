@@ -41,4 +41,20 @@ describe("layoutOverlappingBlocks", () => {
     expect(layout.get("b")?.totalColumns).toBe(2)
     expect(layout.get("c")).toEqual({ column: 0, totalColumns: 2 })
   })
+
+  it("starts again at the first column after a gap", () => {
+    const layout = layoutOverlappingBlocks([
+      { id: "a", start: "08:00", end: "10:00" },
+      { id: "b", start: "09:00", end: "11:00" },
+      { id: "c", start: "11:00", end: "12:00" },
+    ])
+    expect(layout.get("c")).toEqual({ column: 0, totalColumns: 1 })
+  })
+
+  it("stays fast with thousands of blocks at the same time", () => {
+    const blocks = Array.from({ length: 3000 }, (_, index) => ({ id: String(index), start: "08:00", end: "09:00" }))
+    const before = performance.now()
+    expect(layoutOverlappingBlocks(blocks).get("0")?.totalColumns).toBe(3000)
+    expect(performance.now() - before).toBeLessThan(1000)
+  })
 })

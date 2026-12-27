@@ -54,6 +54,10 @@ describe("normalizeTimeInput", () => {
 })
 
 describe("hourRangeFor", () => {
+  it("ignores a time that cannot be read", () => {
+    expect(hourRangeFor([{ start: "x", end: "y" }, { start: "07:00", end: "08:00" }])).toEqual({ start: 7, end: 22 })
+  })
+
   it("uses the default window with no courses", () => {
     expect(hourRangeFor([])).toEqual(DEFAULT_HOUR_RANGE)
   })

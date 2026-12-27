@@ -21,6 +21,8 @@ export function NewPasswordForm({ email }: { email: string }) {
     const supabase = createClient()
     const { error } = await supabase.auth.updateUser({ password })
     if (error) {
+      // An old session is not enough to change it: the code of "recover" proves who it is.
+      if (error.code === "reauthentication_needed") return window.location.assign("/recover")
       setErrors({ form: authErrorMessage(error.code) })
       setBusy(false)
       return
