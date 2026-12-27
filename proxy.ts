@@ -26,5 +26,5 @@ export async function proxy(request: NextRequest) {
 
 // Only the account pages: the schedule itself stays static and never waits for this.
 export const config = {
-  matcher: ["/entrar", "/registro", "/cuenta/:path*"],
+  matcher: ["/login", "/signup", "/account/:path*"],
 }

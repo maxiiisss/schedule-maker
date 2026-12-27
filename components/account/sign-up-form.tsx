@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
+import { resendWait, serverWait } from "@/lib/account/resend"
 import { authErrorMessage, emailError, MIN_PASSWORD_LENGTH, newPasswordError } from "@/lib/account/validation"
 import { createClient } from "@/lib/supabase/client"
 import { CodeForm } from "./code-form"
@@ -13,7 +14,8 @@ export function SignUpForm() {
   const [password, setPassword] = useState("")
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
-  const [sent, setSent] = useState(false)
+  /** Set once a code is on its way: seconds before another one can be asked for. */
+  const [wait, setWait] = useState<number>()
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -24,21 +26,25 @@ export function SignUpForm() {
     setBusy(true)
     const { error } = await createClient().auth.signUp({ email: email.trim(), password })
     // An email that already has an account must look the same as a new one.
-    if (error && error.code !== "user_already_exists") setErrors({ form: authErrorMessage(error.code) })
-    else setSent(true)
+    // Being asked to wait means that a code was sent moments ago, so that one can be typed.
+    const askedToWait = error ? serverWait(error) : resendWait(0)
+    if (askedToWait) setWait(askedToWait)
+    else if (error && error.code !== "user_already_exists") setErrors({ form: authErrorMessage(error.code) })
+    else setWait(resendWait(0))
     setBusy(false)
   }
 
-  if (sent) {
+  if (wait) {
     // The same screen whether or not the email already had an account, so nobody can find out.
     return (
       <CodeForm
         type="email"
         email={email.trim()}
+        wait={wait}
         text="Para activar tu cuenta, usa el código que enviamos a"
         note="¿No llega? Revisa el correo no deseado. Si ya tenías una cuenta con este correo, no te enviaremos nada: entra con tu contraseña."
       >
-        <Link href="/entrar" className={`${linkClass} justify-self-start`}>
+        <Link href="/login" className={`${linkClass} justify-self-start`}>
           Ir a Entrar
         </Link>
       </CodeForm>
@@ -63,7 +69,7 @@ export function SignUpForm() {
       <SubmitButton busy={busy} busyLabel="Creando cuenta…">
         Crear cuenta
       </SubmitButton>
-      <Link href="/entrar" className={`${linkClass} justify-self-start`}>
+      <Link href="/login" className={`${linkClass} justify-self-start`}>
         Ya tengo una cuenta
       </Link>
     </form>

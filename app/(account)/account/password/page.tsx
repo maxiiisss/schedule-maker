@@ -8,6 +8,6 @@ export const metadata: Metadata = { title: "Cambiar contraseña" }
 
 export default async function NewPasswordPage() {
   const email = await getAccountEmail()
-  if (!email) redirect("/entrar")
+  if (!email) redirect("/login")
   return <NewPasswordForm email={email} />
 }

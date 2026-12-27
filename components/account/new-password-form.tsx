@@ -27,7 +27,7 @@ export function NewPasswordForm({ email }: { email: string }) {
     }
     // Whoever knew the old password should not stay signed in.
     const { error: signOutError } = await supabase.auth.signOut({ scope: "others" })
-    window.location.assign(signOutError ? "/cuenta" : "/cuenta?clave=1")
+    window.location.assign(signOutError ? "/account" : "/account?password=changed")
   }
 
   return (

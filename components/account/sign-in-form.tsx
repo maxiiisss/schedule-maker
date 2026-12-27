@@ -44,6 +44,7 @@ export function SignInForm() {
       <CodeForm
         type="email"
         email={email.trim()}
+        wait={0}
         text="Falta confirmar tu cuenta. Usa el código que enviamos a"
         note="¿No lo encuentras o ya venció? Pide otro."
       />
@@ -67,10 +68,10 @@ export function SignInForm() {
         Entrar
       </SubmitButton>
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <Link href="/registro" className={linkClass}>
+        <Link href="/signup" className={linkClass}>
           Crear una cuenta
         </Link>
-        <Link href="/recuperar" className={linkClass}>
+        <Link href="/recover" className={linkClass}>
           Olvidé mi contraseña
         </Link>
       </div>
