@@ -248,7 +248,7 @@ export function KeepSessionField({ checked, onChange }: { checked: boolean; onCh
       <span>
         <span className="block text-sm font-medium">Mantener la sesión iniciada</span>
         <span id="keep-session-hint" className="block text-[13px] text-muted-foreground">
-          Desmárcala si el dispositivo no es tuyo.
+          Márcala solo si el dispositivo es tuyo.
         </span>
       </span>
     </label>

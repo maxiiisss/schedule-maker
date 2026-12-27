@@ -17,7 +17,7 @@ export function SignInForm() {
   const [password, setPassword] = useState("")
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
   const [unconfirmed, setUnconfirmed] = useState(false)
-  const [keep, setKeep] = useState(true)
+  const [keep, setKeep] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const { captcha, getToken } = useCaptcha()
