@@ -458,16 +458,39 @@ export function ScheduleView() {
     return { ok: true, message: `Se agregó «${added.person.name}» desde el historial.` }
   }
 
-  const compareSaved = (schedule: SavedSchedule): AddLinkResult => {
-    const added = addPerson({ name: schedule.name, courses: schedule.courses, scheduleId: schedule.id })
-    if (added.ok) return { ok: true, message: `Se agregó «${schedule.name}» a la comparación.` }
-    return {
-      ok: false,
-      message:
-        added.reason === "duplicate"
-          ? "Ya agregaste este horario."
-          : `Puedes comparar hasta ${MAX_PEOPLE} horarios a la vez. Quita uno para agregar otro.`,
+  const mine = useMemo(
+    () =>
+      active && saved
+        ? withCurrent(saved.state, courses).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        : [],
+    [active, saved, courses],
+  )
+
+  const chooseMine = async (schedule: SavedSchedule, compared: boolean): Promise<AddLinkResult | null> => {
+    const entry = comparedPeople.find((person) => person.scheduleId === schedule.id)
+    if (compared) {
+      if (entry) {
+        if (!entry.visible) togglePerson(entry.id)
+        return null
+      }
+      const added = addPerson({ name: schedule.name, courses: schedule.courses, scheduleId: schedule.id })
+      return added.ok
+        ? null
+        : { ok: false, message: `Puedes comparar hasta ${MAX_PEOPLE} horarios a la vez. Quita uno para agregar otro.` }
     }
+    if (schedule.id !== activeId) {
+      if (entry) removePerson(entry.id)
+      return null
+    }
+    // Leaving out the one on screen opens another of the chosen ones in its place.
+    const next = mine.find(({ id }) => people.some((person) => person.scheduleId === id && person.visible))
+    if (!next || !saved) return null
+    if ((await saved.sync.select(next.id)) !== "ok") return { ok: false, message: PROBLEM.offline }
+    setFocusKey(null)
+    // A pending «Deshacer» belonged to the other schedule.
+    setToast(null)
+    restorePeople(comparedPeople.filter(({ scheduleId }) => scheduleId !== schedule.id && scheduleId !== next.id))
+    return null
   }
 
   const handleRemovePerson = (id: string) => {
@@ -858,14 +881,9 @@ export function ScheduleView() {
         onRestoreFromHistory={restoreFromHistory}
         onForgetHistory={forgetHistory}
         onClearHistory={clearHistory}
-        savedSchedules={
-          active
-            ? (savedSchedules ?? []).filter(
-                ({ id }) => id !== active.id && !people.some((person) => person.scheduleId === id),
-              )
-            : []
-        }
-        onAddSaved={compareSaved}
+        mine={mine}
+        activeId={activeId}
+        onChooseMine={chooseMine}
         onSave={
           active &&
           (async (person) => {
